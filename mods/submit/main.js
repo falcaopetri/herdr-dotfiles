@@ -5,7 +5,7 @@
 // Based on Herdr's shipped `prompt` mod (Apache-2.0).
 
 import { View, div } from "gpui-kit";
-import { v_flex, h_flex, InputState, Input } from "gpui-base";
+import { v_flex, h_flex, TextareaState, Textarea } from "gpui-base";
 import { appHome, closeOverlay, notify, props, readTextFile, theme, writeTextFile } from "herdr";
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -18,9 +18,10 @@ export default class Submit extends View {
   init(_props, cx) {
     this.kind = "bug";
     this.error = "";
-    this.input = InputState.new({ placeholder: "What is broken, or what should it do?" });
+    this.input = TextareaState.new({ placeholder: "What is broken, or what should it do?" });
+    this.input.set_auto_grow(2, 8);
     this.inputFocused = true;
-    this.input.on("submit", (_e, cx) => this.submit(cx));
+    this.input.on("submit", (e, cx) => { if (e?.shift) { this.input.replace("\n"); cx.notify(); } else this.submit(cx); });
     this.input.on("focus", (_e, cx) => { this.inputFocused = true; cx.notify(); });
     this.input.on("blur", (_e, cx) => { this.inputFocused = false; cx.notify(); });
     this.input.focus();
@@ -29,7 +30,8 @@ export default class Submit extends View {
   }
 
   submit(cx) {
-    const text = this.input.value().replace(/\s+/g, " ").trim();
+    // Keep line breaks: continuation lines are indented so they stay inside the list item.
+    const text = this.input.value().replace(/[ \t]+\n/g, "\n").trim().replace(/\n{2,}/g, "\n").replace(/\n/g, "\n  ");
     if (!text) return;
     const overlay = props()?.overlay;
     cx.spawn(async (cx) => {
@@ -38,10 +40,10 @@ export default class Submit extends View {
         if (!where) throw new Error("no dotfiles-path: run ./install.sh");
         const file = `${where}/requests.md`;
         const old = await readTextFile(file);
-        const head = old === null ? "# Requests\n\nBugs and feature requests about this setup, from the Submit dialog (`cmd+shift+b`). Open ones are `- [ ]`.\n\n" : old.replace(/\n*$/, "\n");
+        const head = old === null ? "# Requests\n\nBugs and feature requests about this setup, from the Submit dialog (`cmd+e` then `b`). Open ones are `- [ ]`.\n\n" : old.replace(/\n*$/, "\n");
         await writeTextFile(file, `${head}- [ ] ${stamp()} · ${this.kind} · ${text}\n`, old);
         closeOverlay(overlay);
-        notify({ title: "Submitted", body: `${this.kind}: ${text}`, level: "info", timeout: 3000 });
+        notify({ title: "Submitted", body: `${this.kind}: ${text.replace(/\n\s*/g, " ")}`, level: "info", timeout: 3000 });
       } catch (e) {
         this.error = String(e?.message ?? e);
         cx.notify();
@@ -71,9 +73,9 @@ export default class Submit extends View {
         .child(div().text_size(11).text_color(t.dim).child("Esc")))
       .child(h_flex().pt(16).gap(8).child(tab("bug")).child(tab("feature")))
       .child(div().pt(12))
-      .child(Input.new(this.input).h(36).px(10).rounded(9).border_1().border_color(this.inputFocused ? t.accent : t.input).bg(t.background).text_size(12.8).text_color(t.foreground))
+      .child(Textarea.new(this.input).px(10).py(8).rounded(9).border_1().border_color(this.inputFocused ? t.accent : t.input).bg(t.background).text_size(12.8).text_color(t.foreground))
       .child(div().pt(6).text_size(11.5).text_color(this.error ? t.danger ?? "#e5484d" : t.dim)
-        .child(this.error || "Appended to requests.md in the herdr-dotfiles repo."))
+        .child(this.error || "Enter: submit · Shift+Enter: new line. Appended to requests.md in the herdr-dotfiles repo."))
       .child(h_flex().pt(20).gap(8).justify_end()
         .child(button("submit-cancel", "Cancel", false, () => closeOverlay(props()?.overlay)))
         .child(button("submit-ok", "Submit", true, (_e, cx) => this.submit(cx))));

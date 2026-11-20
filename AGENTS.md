@@ -37,8 +37,7 @@ Do not edit, in the app home or here, anything that belongs to someone else:
   name into `mods/` here.
 - Borrowed mods listed in `sources.tsv` (`reopen-tab`). Move the pin instead.
 
-Exceptions: `integrations/devin/chat/patch-chat.py` patches Shepherdr's `chat` mod for Devin (see the README), and `integrations/reopen/patch-plan.py` adds Devin to the `reopen-tab` mod's `RESUME` table (the user approved this patch instead of a clone), and, only while herdr-chat is installed, `integrations/reopen/patch-chat.py` (reopen a closed chat tab as a chat) and `integrations/agent-sidebar/patch-launcher.py` (new agent sessions open as herdr-chat chats), `integrations/chat-scroll/patch-timeline.py` (herdr-chat's timeline no longer jumps while scrolling up). herdr-chat's `chat` mod then stands in for Shepherdr's (`mods/chat.orig`): see the README. They are
-re-applied by `install.sh`; don't hand-edit `mods/chat` otherwise, and when its anchors break after a pin bump, fix the patch.
+Exceptions, all anchored patches under `integrations/<name>/` that `install.sh` re-applies (each has its own `README.md`; `./check.sh` validates them): `devin/chat/patch-chat.py` (Shepherdr's `chat` for Devin), `reopen/patch-plan.py` (Devin in the `reopen-tab` mod's `RESUME` table; the user approved this patch instead of a clone) and, only while herdr-chat is installed, the rest: `reopen/patch-chat.py`, `agent-sidebar/`, `new-menu/`, `chat-scroll/`, `chat-cache/`, `chat-links/`, `chat-panel/`, `chat-quote/`. herdr-chat's `chat` mod then stands in for Shepherdr's (`mods/chat.orig`): see the README. Don't hand-edit `mods/chat` otherwise; when a pin bump breaks a patch's anchors, fix the patch.
 
 Only my own files are committed. No custom layouts, no other mods for now (see README).
 
@@ -60,7 +59,7 @@ The Herdr app writes its own full guide to `~/.config/herdr-app/AGENTS.md` on ev
 edit it). **Read it before writing a mod or layout**, along with `gpui-kit.d.ts` and `herdr.d.ts` next to it, which are the
 truth for the API. In short:
 - A mod is a folder with `mod.json` and `main.js` (gpui-kit: JS that describes GPUI elements; no DOM, no CSS, no Node).
-- Verify with `herdr-app check <mod folder>`; never call a mod done without a passing check, and also try it in the app.
+- Verify with `./check.sh` (every patch replayed on a temp copy, plus `herdr-app check` on my mods) and `herdr-app check <mod folder>`; never call a mod done without a passing check, and also try it in the app.
   `herdr-app shot` saves a PNG of the window for UI work.
 - An invalid file keeps the last good version and writes `<name>.error` (`keys.error`, `layout.error`, `settings.error`,
   `programs.error`) in the app home. Look there after every edit.
@@ -68,7 +67,7 @@ truth for the API. In short:
 
 ## Requests
 
-`requests.md` (created by the `submit` mod, `cmd+shift+b`) is my backlog for this repo: `- [ ] date · bug|feature · text`. When a space opens here, read the open entries, and tick them (`[x]`) once implemented.
+`requests.md` (created by the `submit` mod, `cmd+e` then `b`) is my backlog for this repo: `- [ ] date · bug|feature · text`. When a space opens here, read the open entries, and tick them (`[x]`) once implemented.
 
 ## Pins and updates
 
@@ -102,3 +101,7 @@ Default five-role vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `
 ### Domain docs
 
 Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+### Dispatching tickets
+
+When implementing a ticket in a worktree (or dispatching one), follow `docs/agents/dispatch.md`.

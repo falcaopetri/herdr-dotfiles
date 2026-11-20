@@ -171,14 +171,29 @@ if [[ $HERDR_CHAT = 1 && -f "$APP/mods/chat/main.js" ]]; then
   python3 -I "$HERE/integrations/assistant/patch-assistant.py" "$APP"
 fi
 
+# 4e5. herdr-chat patches that carry their own integrations/<name>/apply.sh (chat-cache, chat-links, chat-panel, chat-quote, ...):
+#      sourced in name order; each checks its own conditions. A new patch of this kind needs no edit here.
+for apply in "$HERE"/integrations/*/apply.sh; do
+  [[ -f "$apply" ]] && source "$apply"
+done
+
 # 4f. agent-sidebar (optional mod): folder headings always, and agent-sidebar.<n> jump commands (cmd+1..9 in shepherdr-files).
 #     Re-applied on every install; moving the pin in sources.tsv undoes it until then.
 if [[ -f "$APP/mods/agent-sidebar/main.js" ]]; then
   backup mods/agent-sidebar
   python3 -I "$HERE/integrations/agent-sidebar/patch-sidebar.py" "$APP"
+  python3 -I "$HERE/integrations/agent-sidebar/patch-space-name.py" "$APP"
+  # The row's second-click Close ends the session (Devin: archived first) and closes its tab.
+  python3 -I "$HERE/integrations/agent-sidebar/patch-close.py" "$APP"
+  # option+1..9 in the launcher starts the Nth program (matches the keystroke, not the typed character).
+  [[ -f "$APP/mods/agent-sidebar/launcher.js" ]] &&
+    python3 -I "$HERE/integrations/agent-sidebar/patch-launcher-keys.py" "$APP"
   # With herdr-chat installed (its new-chat mod), a new agent session in an open space is one of its chats.
   [[ -f "$APP/mods/new-chat/mod.json" && -f "$APP/mods/agent-sidebar/launcher.js" ]] &&
     python3 -I "$HERE/integrations/agent-sidebar/patch-launcher.py" "$APP"
+  # The + of the tab bar (Shepherdr's new-menu-tasks) starts agents the same way.
+  [[ -f "$APP/mods/new-chat/mod.json" && -f "$APP/mods/new-menu-tasks/main.js" ]] &&
+    { backup mods/new-menu-tasks; python3 -I "$HERE/integrations/new-menu/patch-agents.py" "$APP"; }
 fi
 
 # 4f2. herdr-chat's `chat` has no session-note.sh, but the SessionStart hook Shepherdr put in Claude's/Codex's config still points at

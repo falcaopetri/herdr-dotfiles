@@ -13,3 +13,7 @@ requests.md
 
 # local-markdown issue tracker
 .scratch/
+
+__pycache__/
+
+.claude/worktrees/
