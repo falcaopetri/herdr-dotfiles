@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Regenerates the ticket table in .scratch/<feature>/map.md from the tickets' own `Status:` and `Blocked by:` lines
+(the ticket file is the one source of truth). The table sits between <!-- tickets:start --> and <!-- tickets:end -->.
+Usage: bin/tickets-map [--check] [feature]      (default feature: herdr-backlog; --check fails if the table is out of date)"""
+import pathlib, re, sys
+
+args = [a for a in sys.argv[1:] if not a.startswith("--")]
+feature = args[0] if args else "herdr-backlog"
+root = pathlib.Path(__file__).resolve().parent.parent / ".scratch" / feature
+rows = []
+for f in sorted((root / "issues").glob("[0-9][0-9]-*.md")):
+    t = f.read_text()
+    title = re.match(r"# (\d+) · (.*)", t)
+    status = re.search(r"^Status: (.*)$", t, re.M)
+    blocked = re.search(r"^Blocked by: (.*)$", t, re.M)
+    b = blocked.group(1).strip() if blocked else ""
+    rows.append("| %s | %s | %s | %s |" % (title.group(1) if title else f.name[:2], title.group(2) if title else f.stem,
+                                          status.group(1).strip() if status else "?", "" if b in ("none", "") else b))
+table = "| # | Ticket | Status | Blocked by |\n|---|---|---|---|\n" + "\n".join(rows)
+block = "<!-- tickets:start -->\n" + table + "\n<!-- tickets:end -->"
+mp = root / "map.md"
+m = mp.read_text()
+if "<!-- tickets:start -->" in m:
+    new = re.sub(r"<!-- tickets:start -->.*?<!-- tickets:end -->", lambda _: block, m, flags=re.S)
+else:  # first run: replace the hand-written table
+    new = re.sub(r"\| # \| Ticket \|.*?(?=\n\n)", lambda _: block, m, count=1, flags=re.S)
+if "--check" in sys.argv:
+    sys.exit(0 if new == m else 1)
+mp.write_text(new)
+print("map.md: %d tickets" % len(rows))

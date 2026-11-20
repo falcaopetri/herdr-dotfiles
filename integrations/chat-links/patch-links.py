@@ -17,25 +17,18 @@ for f in (rich, main):
     if not f.is_file():
         sys.exit("patch-links.py: %s not found; nothing changed" % f)
 r, m = rich.read_text(), main.read_text()
-if "openLink" in r and "openLink" in m:
+if "openLink" in r and "openLink" in m and (app / "mods/chat/links.js").is_file():
     print("chat links: already patched")
     sys.exit(0)
 
 R = [
  ('export const prose = (id, text) => TextView.markdown(id, text).selectable(true);\n',
   '// Patched by herdr-dotfiles (chat-links): a link to a file opens it in the file viewer (c.openLink, main.js).\n'
-  '// Devin cites files as <ref_file file="..."/> / <ref_snippet file="..." lines="..."/>: shown as a link to the file.\n'
-  'const REF_TAG = /<ref_(?:file|snippet)\\s+([^>]*?)\\/?>/g;\n'
-  'const refLinks = (t) => t.replace(REF_TAG, (m, a) => {\n'
-  '  const f = /file="([^"]*)"/.exec(a)?.[1];\n'
-  '  if (!f) return m;\n'
-  '  const l = /lines="([^"]*)"/.exec(a)?.[1];\n'
-  '  return `[${f.slice(f.lastIndexOf("/") + 1)}${l ? `:${l}` : ""}](<${f}>)`;\n'
-  '});\n'
   'export const prose = (id, text, c) => {\n'
   '  const el = TextView.markdown(id, refLinks(text)).selectable(true);\n'
   '  return c?.openLink ? el.on_link_click((url, cx) => c.openLink(url, cx)) : el;\n'
   '};\n'),
+ ('import { SPACE } from "./space.js";\n', 'import { SPACE } from "./space.js";\nimport { refLinks } from "./links.js"; // chat-links patch\n'),
  ('export function markdown(id, text) {\n', 'export function markdown(id, text, c) {\n'),
  ('  if (parts.length === 1) return prose(id, parts[0].text);\n', '  if (parts.length === 1) return prose(id, parts[0].text, c);\n'),
  ('.child(prose(`${id}-${j}`, p.text))));\n', '.child(prose(`${id}-${j}`, p.text, c))));\n'),
@@ -43,25 +36,18 @@ R = [
 ]
 M = [
  ('import { openFile } from "./files.js";\n',
-  'import { openFile } from "./files.js";\nimport { exists as fileExists } from "fs/promises"; // chat-links patch\n'),
+  'import { openFile } from "./files.js";\nimport { exists as fileExists } from "fs/promises"; // chat-links patch\nimport { resolveLink } from "./links.js";\n'),
  ('      openFile: (p, line, cx) => this.openFile(p, line, cx), editResend:',
   '      openLink: (u, cx) => this.openLink(u, cx),\n      openFile: (p, line, cx) => this.openFile(p, line, cx), editResend:'),
  ('  // A file a tool touched, in an editor (files.js).\n', '''  // A link in message text (chat-links patch): a web address goes to the browser, a file path to the file viewer.
   openLink(url, cx) {
-    if (/^https?:\\/\\//i.test(url)) { cx.open_url(url); return; }
-    if (/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^file:/i.test(url)) return; // mailto:, custom schemes
-    let p = url.replace(/^file:\\/\\//i, "").replace(/[?#].*$/, "");
-    try { p = decodeURIComponent(p); } catch {}
-    p = p.replace(/:\\d+(?::\\d+)?$/, "");
-    if (p.startsWith("~/")) p = `${home()}/${p.slice(2)}`;
-    const cwd = (this.cwd ?? this.store.state.cwd ?? home()).replace(/\\/+$/, "");
-    const abs = p.startsWith("/") ? p : `${cwd}/${p.replace(/^\\.\\//, "")}`;
+    const r = resolveLink(url, this.cwd ?? this.store.state.cwd ?? home(), home());
+    if (r.kind === "web") { cx.open_url(r.url); return; }
+    if (r.kind === "ignore") return;
+    const { path: p, abs, folder, file } = r;
     cx.spawn(async (cx) => {
       try {
         if (!(await fileExists(abs))) { this.flash(`No such file: ${p}`, cx); return; }
-        const inside = abs.startsWith(cwd + "/");
-        const folder = inside ? cwd : abs.slice(0, abs.lastIndexOf("/")) || "/";
-        const file = abs.slice(folder.length).replace(/^\\//, "");
         const open = (shared("file-editor.openTabs") ?? {})[abs];
         if (open?.tabId) { run("tab.select", { id: open.tabId }); return; }
         const name = file.slice(file.lastIndexOf("/") + 1);
@@ -84,4 +70,5 @@ for old, new in R: r = r.replace(old, new)
 for old, new in M: m = m.replace(old, new)
 rich.write_text(r)
 main.write_text(m)
+(app / "mods/chat/links.js").write_text((pathlib.Path(__file__).parent / "links.js").read_text())
 print("chat links: file links in message text open in the file viewer")

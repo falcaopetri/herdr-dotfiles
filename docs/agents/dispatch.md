@@ -3,8 +3,15 @@
 Rules for an agent that implements a ticket from `.scratch/<feature>/issues/NN-slug.md` in its own worktree. A dispatch prompt can then be "do ticket NN"; this file carries the rest.
 
 - **Ticket path** is absolute, in the main checkout (`.scratch/` is gitignored, so a worktree has no copy). Read it from there; code goes only inside the worktree.
-- **Patch pattern** for anything in herdr-chat or another borrowed mod: an anchored patch in `integrations/<name>/`, never an edit in `~/src/herdr-chat` or the app home. Copy the shape of `integrations/chat-links/`: `patch-*.py` (each anchor must match exactly once, else nothing changes; a second run prints "already patched"), `apply.sh` (sourced by `install.sh`, name order, checks its own conditions), `README.md` (what it does, what it could not verify). That is all a new patch of this kind needs: no edit to `install.sh` or the root `README.md`.
+- **Patch pattern** for anything in herdr-chat or another borrowed mod: an anchored patch in `integrations/<name>/`, never an edit in `~/src/herdr-chat` or the app home. Copy the shape of `integrations/chat-links/`: `patch-*.py` (each anchor must match exactly once, else nothing changes; a second run prints "already patched"), `apply.sh` (sourced by `install.sh`, name order, checks its own conditions), `README.md` (what it does, what it could not verify). Put logic that does not need the Herdr API in a plain `.js` next to the patch (the patch copies it into the mod) with a `*.test.js` beside it, as `integrations/chat-links/` does: `./check.sh` runs those with `node --test`. A new patch of this kind needs no edit to `install.sh` or the root `README.md`.
 - **Verify** with `./check.sh`. It replays every `apply.sh` twice on a temp copy of the live mods and runs `node --check` and `herdr-app check` on the result.
 - **The app home is shared**: `./install.sh` belongs to the person at the keyboard, so leave it to them. Try UI work in a disposable window (`playground` skill).
 - **Commit and push** only on request.
-- **Report** in the final answer: what changed, what you could not verify in the window (name each assumption), and numbered steps for the person to verify after `./install.sh --no-shepherdr`. The ticket's `Comments` section is updated by whoever dispatched you.
+- **Report** in the final answer: what changed, what you could not verify in the window (name each assumption), and numbered steps for the person to verify after `./install.sh --no-shepherdr`. The ticket's `Status:` and `Comments` are updated by whoever dispatched you; then `bin/tickets-map` regenerates the table in `map.md` from the tickets (`./check.sh` fails if it is stale).
+
+## After `./install.sh`
+
+- **Open chat tabs keep the old module.** A chat view loaded before the install runs its previous code; open a new chat tab before judging a chat patch.
+- **Removing a patch from the repo does not uninstall it.** The live `mods/chat` loses it at the next install, which reinstalls herdr-chat clean.
+- **Test messages**: a Markdown link to a path with spaces needs `<...>`: `[name](</a b/c.md>)`.
+- **Worktrees**: remove each one (`git worktree remove --force`, then `git branch -D`) once its work is merged; read the full path, since the repo's folder has a space.
