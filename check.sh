@@ -32,8 +32,14 @@ if [[ ${1:-} != --quick ]]; then
   else
     TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
     mkdir -p "$TMP/mods"
-    for d in chat chat.orig; do cp -R "$APP_LIVE/mods/$d" "$TMP/mods/$d"; done
+    # Start from herdr-chat's clean mod when its clone is there (the live one may already carry the patches).
+    CLEAN="${HERDR_CHAT_SRC:-$HOME/src/herdr-chat}/herdr-app/mods/chat"
+    if [[ -d "$CLEAN" ]]; then cp -R "$CLEAN" "$TMP/mods/chat"; else cp -R "$APP_LIVE/mods/chat" "$TMP/mods/chat"; fi
+    cp -R "$APP_LIVE/mods/chat.orig" "$TMP/mods/chat.orig"
     APP="$TMP"; HERDR_CHAT=1; backup() { :; }
+    # The patches install.sh runs before the apply.sh loop (steps 4e3, 4e4); the apply.sh anchors build on them.
+    python3 -I "$HERE/integrations/chat-scroll/patch-timeline.py" "$TMP" >/dev/null || bad "chat-scroll"
+    python3 -I "$HERE/integrations/assistant/patch-assistant.py" "$TMP" >/dev/null || bad "assistant"
     for round in 1 2; do
       for apply in "$HERE"/integrations/*/apply.sh; do
         [[ -f "$apply" ]] || continue

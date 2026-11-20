@@ -5,7 +5,7 @@ nothing. With this patch the assistant's markdown blocks get on_link_click -> th
 system browser (cx.open_url, what the default did), anything else is taken as a file path (file:// URLs, ~/, absolute, or
 relative to the chat's folder; a #fragment or :line suffix is dropped). A path that exists opens as
 tab.new {mod: "file-editor", props: {folder, file}} (an already open tab, from shared("file-editor.openTabs"), is selected
-instead); one that does not shows a short notice (flash). Tool-call paths (cards.js) keep opening in an editor.
+instead); one that does not shows a short notice (flash). Devin's <ref_file>/<ref_snippet> tags become the same links. Tool-call paths (cards.js) keep opening in an editor.
 Anchored edits, all-or-nothing: if an anchor is missing or duplicated, nothing is changed and the patch must be updated.
 Idempotent; re-applied by install.sh (only while herdr-chat is installed).
 Usage: patch-links.py <app home>"""
@@ -24,8 +24,16 @@ if "openLink" in r and "openLink" in m:
 R = [
  ('export const prose = (id, text) => TextView.markdown(id, text).selectable(true);\n',
   '// Patched by herdr-dotfiles (chat-links): a link to a file opens it in the file viewer (c.openLink, main.js).\n'
+  '// Devin cites files as <ref_file file="..."/> / <ref_snippet file="..." lines="..."/>: shown as a link to the file.\n'
+  'const REF_TAG = /<ref_(?:file|snippet)\\s+([^>]*?)\\/?>/g;\n'
+  'const refLinks = (t) => t.replace(REF_TAG, (m, a) => {\n'
+  '  const f = /file="([^"]*)"/.exec(a)?.[1];\n'
+  '  if (!f) return m;\n'
+  '  const l = /lines="([^"]*)"/.exec(a)?.[1];\n'
+  '  return `[${f.slice(f.lastIndexOf("/") + 1)}${l ? `:${l}` : ""}](<${f}>)`;\n'
+  '});\n'
   'export const prose = (id, text, c) => {\n'
-  '  const el = TextView.markdown(id, text).selectable(true);\n'
+  '  const el = TextView.markdown(id, refLinks(text)).selectable(true);\n'
   '  return c?.openLink ? el.on_link_click((url, cx) => c.openLink(url, cx)) : el;\n'
   '};\n'),
  ('export function markdown(id, text) {\n', 'export function markdown(id, text, c) {\n'),
