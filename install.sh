@@ -171,7 +171,7 @@ if [[ $HERDR_CHAT = 1 && -f "$APP/mods/chat/main.js" ]]; then
   python3 -I "$HERE/integrations/assistant/patch-assistant.py" "$APP"
 fi
 
-# 4e5. herdr-chat patches that carry their own integrations/<name>/apply.sh (chat-cache, chat-links, chat-panel, chat-quote, ...):
+# 4e5. herdr-chat patches that carry their own integrations/<name>/apply.sh (chat-cache, chat-links, chat-panel, ...):
 #      sourced in name order; each checks its own conditions. A new patch of this kind needs no edit here.
 for apply in "$HERE"/integrations/*/apply.sh; do
   [[ -f "$apply" ]] && source "$apply"
