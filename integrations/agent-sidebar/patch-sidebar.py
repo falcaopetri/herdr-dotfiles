@@ -62,8 +62,8 @@ OPEN_NEW += (
     '      this.chatNext = { pane: row.pane, due: Date.now() + (focused()?.tab === asTerminal.tab ? 200 : 2300) };\n')
 EDITS.append((OPEN_OLD, OPEN_NEW))
 EDITS.append((
-    "    cx.timer.every(30000, cx => cx.notify());\n",
-    "    cx.timer.every(30000, cx => cx.notify());\n"
+    "    cx.timer.every(30000, cx => { lookForGrid(cx); cx.notify(); });\n",
+    "    cx.timer.every(30000, cx => { lookForGrid(cx); cx.notify(); });\n"
     "    // A session opened from here that sits in a terminal pane goes to chat (open()).\n"
     "    cx.timer.every(250, () => {\n"
     "      const next = this.chatNext;\n"
@@ -98,11 +98,11 @@ EDITS.append((
     "            if ((open && !shut) || entry.row.focused) add(entry.row, this.row(t, entry, section.id, now, grouped));\n"
     "          });\n"))
 EDITS.append((
-    '      .when(Boolean(row.parent), el => el.child(glyph("sub", 11)',
+    '      .when(depth > 0, el => {\n',
     '      .when(Boolean(entry.kids), el => el.child(div().id(`kids-${row.address}`).absolute().left(0).top(0).bottom(0).w(14).flex().items_center().justify_center()\n'
     '        .cursor_pointer().on_click((_e, cx) => { cx.stop_propagation(); this.toggle(`kids:${row.address}`, cx); })\n'
     '        .child(glyph(entry.kids === "open" ? "chevron-down" : "chevron-right", 9).text_color(t.dim))))\n'
-    '      .when(Boolean(row.parent), el => el.child(glyph("sub", 11)'))
+    '      .when(depth > 0, el => {\n'))
 EDITS.append((
     "    const all = holdDone(dropLeaving(built, ",
     "    const all = holdDone(dropLeaving(built.filter(r => r.title !== \"herdr-automations\"), "))
@@ -117,9 +117,9 @@ EDITS.append((
     "    const picked = this.selected === row.address;\n"
     "    const num = row.inner ? 0 : this.visible.filter(r => !r.inner).length + 1;\n"))
 EDITS.append((
-    "      .child(this.program(t, row, expanded ? 18 : 16))\n",
+    "      .child(this.program(t, row, expanded ? 18 : 16).when(quiet || !row.available, el => el.opacity(0.5)))\n",
     "      .when(num >= 1 && num <= 9, el => el.child(div().flex_none().w(22).whitespace_nowrap().text_size(10).text_color(t.dim).child(`\\u2318${num}`)))\n"
-    "      .child(this.program(t, row, expanded ? 18 : 16))\n"))
+    "      .child(this.program(t, row, expanded ? 18 : 16).when(quiet || !row.available, el => el.opacity(0.5)))\n"))
 for old, new in EDITS:
     # The folding of sub-agents (the last edit on the entries loop) supersedes the one for folders: the second no longer shows.
     if new in s or (old.startswith("          for (const entry of folder.entries) if (open ||") and "let cut = null;" in s):

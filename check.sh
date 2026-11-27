@@ -44,8 +44,7 @@ if [[ ${1:-} != --quick ]]; then
     if [[ -d "$CLEAN" ]]; then cp -R "$CLEAN" "$TMP/mods/chat"; else cp -R "$APP_LIVE/mods/chat" "$TMP/mods/chat"; fi
     cp -R "$APP_LIVE/mods/chat.orig" "$TMP/mods/chat.orig"
     APP="$TMP"; HERDR_CHAT=1; backup() { :; }
-    # The patches install.sh runs before the apply.sh loop (steps 4e3, 4e4); the apply.sh anchors build on them.
-    python3 -I "$HERE/integrations/chat-scroll/patch-timeline.py" "$TMP" >/dev/null || bad "chat-scroll"
+    # The patches install.sh runs before the apply.sh loop (step 4e4); the apply.sh anchors build on them.
     python3 -I "$HERE/integrations/assistant/patch-assistant.py" "$TMP" >/dev/null || bad "assistant"
     for round in 1 2; do
       for apply in "$HERE"/integrations/*/apply.sh; do

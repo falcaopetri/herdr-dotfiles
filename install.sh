@@ -159,12 +159,6 @@ if [[ -f "$APP/mods/tmux-prefix/main.js" ]]; then
   python3 -I "$HERE/integrations/tmux-prefix/patch-bindings.py" "$APP"
 fi
 
-# 4e3. herdr-chat's timeline: no jump while scrolling up through history (rows above the screen were placed by estimated heights).
-if [[ $HERDR_CHAT = 1 && -f "$APP/mods/chat/timeline.js" ]]; then
-  backup mods/chat
-  python3 -I "$HERE/integrations/chat-scroll/patch-timeline.py" "$APP"
-fi
-
 # 4e4. herdr-chat opens Shepherdr's Assistant tab (props role/slot/folder/settings, no chat id).
 if [[ $HERDR_CHAT = 1 && -f "$APP/mods/chat/main.js" ]]; then
   backup mods/chat
@@ -182,7 +176,6 @@ done
 if [[ -f "$APP/mods/agent-sidebar/main.js" ]]; then
   backup mods/agent-sidebar
   python3 -I "$HERE/integrations/agent-sidebar/patch-sidebar.py" "$APP"
-  python3 -I "$HERE/integrations/agent-sidebar/patch-space-name.py" "$APP"
   # The row's second-click Close ends the session (Devin: archived first) and closes its tab.
   python3 -I "$HERE/integrations/agent-sidebar/patch-close.py" "$APP"
   # option+1..9 in the launcher starts the Nth program (matches the keystroke, not the typed character).

@@ -34,7 +34,7 @@ def edit(name, pairs, append=None, marker="chatIdOf"):
 
 edit("util.js", [], append=HELPER)
 edit("hostpane.js", [
-    ('import { randomBytes } from "crypto";', 'import { randomBytes } from "crypto";\nimport { chatIdOf } from "./util.js";'),
+    ('import { hexId } from "./util.js";', 'import { hexId, chatIdOf } from "./util.js";'),
     ("c.props?.chat === chat && !me", "chatIdOf(c.props) === chat && !me"),
 ])
 edit("main.js", [

@@ -37,7 +37,7 @@ Do not edit, in the app home or here, anything that belongs to someone else:
   name into `mods/` here.
 - Borrowed mods listed in `sources.tsv` (`reopen-tab`). Move the pin instead.
 
-Exceptions, all anchored patches under `integrations/<name>/` that `install.sh` re-applies (each has its own `README.md`; `./check.sh` validates them): `devin/chat/patch-chat.py` (Shepherdr's `chat` for Devin), `reopen/patch-plan.py` (Devin in the `reopen-tab` mod's `RESUME` table; the user approved this patch instead of a clone) and, only while herdr-chat is installed, the rest: `reopen/patch-chat.py`, `agent-sidebar/`, `new-menu/`, `chat-scroll/`, `chat-cache/`, `chat-links/`, `chat-panel/`. herdr-chat's `chat` mod then stands in for Shepherdr's (`mods/chat.orig`): see the README. Don't hand-edit `mods/chat` otherwise; when a pin bump breaks a patch's anchors, fix the patch.
+Exceptions, all anchored patches under `integrations/<name>/` that `install.sh` re-applies (each has its own `README.md`; `./check.sh` validates them): `devin/chat/patch-chat.py` (Shepherdr's `chat` for Devin), `reopen/patch-plan.py` (Devin in the `reopen-tab` mod's `RESUME` table; the user approved this patch instead of a clone) and, only while herdr-chat is installed, the rest: `reopen/patch-chat.py`, `agent-sidebar/`, `new-menu/`, `chat-cache/`, `chat-links/`, `chat-panel/`. herdr-chat's `chat` mod then stands in for Shepherdr's (`mods/chat.orig`): see the README. Don't hand-edit `mods/chat` otherwise; when a pin bump breaks a patch's anchors, fix the patch.
 
 Only my own files are committed. No custom layouts, no other mods for now (see README).
 

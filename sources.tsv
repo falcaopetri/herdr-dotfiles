@@ -1,8 +1,8 @@
 # Mods from other people's repos: fetched at install time, pinned to a commit, never copied here.
 # mod	repo	path in the repo	commit	license	default|optional
 reopen-tab	mustafaTokmak/herdr-reopen-tab	mods/reopen-tab	9322da9b516b65e5f0f9b03e9e2d123448b05ff9	MIT	default
-file-editor	werlang/herdr-file-editor	mods/file-editor	9f861474e5f04bb9b215a81d143cd47e0b02a013	none stated	default
+file-editor	werlang/herdr-file-editor	mods/file-editor	dca76d006882bfc4f1303bf36ec7ee6cb1cef933	none stated	default
 desktop-notifications	benjaminsicard/herdr-mods	desktop-notifications/mods/desktop-notifications	134a725692cf35088acc14353bd6e1d1ea5078a6	none stated	default
-agent-sidebar	jeffarese/herdr-agents-sidebar	mods/agent-sidebar	6165719bbc16b2c3e89c09d5deba09290e3f0167	MIT	default
+agent-sidebar	jeffarese/herdr-agents-sidebar	mods/agent-sidebar	88c609d5f5604c4621f0b1d9e89496d020512b04	MIT	default
 auto-tabs	longwave/herdr-auto-tabs	mods/auto-tabs	4be0878452829468dc701015bf53f82559f72ed4	none stated	default
 tmux-prefix	herdrdev/herdr-layout-examples	tmux-prefix/mods/tmux-prefix	0ec967640bf854ffb839e9af06c1e0c328bc9815	none stated	default
