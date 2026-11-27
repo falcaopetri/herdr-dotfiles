@@ -1,0 +1,70 @@
+# UX I want, and how Herdr delivers it today
+
+One row per behavior, written as I would say it. This is the answer to "what is still missing": `grep falta docs/ux.md`.
+Update it in the same commit that touches a patch, a pin or a ticket (see AGENTS.md).
+
+Status:
+- **upstream**: the mod does it by itself, no patch of mine.
+- **patch**: delivered by a patch here; the last column says which, and when it can go.
+- **falta**: not there yet; points to a ticket in `.scratch/herdr-backlog/issues/`.
+- **PR?**: a patch that is generic enough to offer upstream.
+- **mine**: my own mod or a key in `keys.json`, nothing upstream to track.
+
+Last reviewed against: herdr-chat 0.7.0 (fork `e0f6142`), agent-sidebar `88c609d`, file-editor 0.4.0, Shepherdr `68be781` (2026-11-27).
+
+## Sessions sidebar (agent-sidebar)
+
+| I want | Status | Delivered by | Goes away when |
+|---|---|---|---|
+| Sessions grouped by status, or by space, or by project | upstream | the mod's own grouping | |
+| A folder heading over every session, not only over 2+ | patch | `agent-sidebar/patch-sidebar.py` | upstream stops hiding a lone session's heading (or I stop caring) |
+| Folding a folder heading, and a session's sub-agents, by click | patch | `patch-sidebar.py` | upstream folds them (it folds sections and hosts only) |
+| `cmd+1..9` opens the Nth session as listed, and each row shows its `⌘N` | patch | `patch-sidebar.py` + `keys.json` | upstream numbers its rows |
+| Opening a session whose agent sits in a terminal pane turns it into the chat view | patch | `patch-sidebar.py` | never: the chat view is herdr-chat, upstream knows nothing of it |
+| A session with no pane is previewed as a chat, with a Keep button | patch | `patch-sidebar.py` + `mods/session-peek` | same |
+| `agent-sidebar.close` (`cmd+w`) parks the session without ending it | patch | `patch-sidebar.py` | |
+| The row's ✕ (two clicks) ends the session on purpose, archives a Devin one, closes its tab | patch | `agent-sidebar/patch-close.py`, ticket 03 | checked 2026-11-27: upstream's ✕ is only `pane.close` (or `terminal.kill` with no pane), so the agent keeps running behind a closed chat and Devin is never archived. Still needed |
+| `cmd+n` launcher: `option+1..9` starts the Nth program | patch | `patch-launcher-keys.py`, ticket 02 | **PR?** upstream matches `e.key`, which is `¡` with Option held on a Mac: a real bug there |
+| Launcher starts agents as herdr-chat chats | patch | `patch-launcher.py` | never (herdr-chat-specific) |
+| The scheduler's own session (`herdr-automations`) is not listed | upstream | the mod skips `herdr.hidden` terminals; checked live 2026-11-27: it is not an agent and not listed | |
+| The space name shown beside a session in status grouping | falta | dropped: `patch-space-name.py` did not survive the layout change; "group by space" covers most of it | decide if I miss it |
+| Rename a session in place | upstream | the mod (F2, row action) | |
+| Tasks must not appear in the left sidebar | falta | ticket 04 | |
+| One title for a session on the tab and in the sidebar | falta | ticket 06 (the tab is `auto-tabs`, the sidebar is its own) | |
+| Optional name when starting an agent from the launcher | falta | ticket 07 | |
+| `cmd+w` on a Devin agent must not make it vanish from the sidebar | falta | ticket 16 | |
+
+## Chat (herdr-chat, my fork `devin-provider`)
+
+| I want | Status | Delivered by | Goes away when |
+|---|---|---|---|
+| Devin as a chat provider | patch | the fork's one commit (`feat(devin)`), rebased on every bump | **PR?** if ChmaraX wants a provider per ACP agent: it already has Antigravity |
+| The chat scrolls evenly at any zoom | upstream | #42 (0.6.0); my `chat-scroll` patch was dropped 2026-11-27; checked at another zoom, ok | |
+| Prompt cache warm/cold chip in the footer | patch | `chat-cache/` (ticket 13) | **PR?** |
+| File paths in messages open in the file viewer; Devin's `<ref_file>` tags too | patch | `chat-links/` (tickets 08, 09) | upstream links files, or the viewer has an API |
+| Shepherdr's Tasks panel and Assistant work with herdr-chat's `chat` | patch | `chat-panel/`, `assistant/` (ticket 15) | never, while I use both |
+| Select text in a message and reply with it; accumulate replies | falta | tickets 11, 12 (my attempt was dropped: `d8b7aee`) | **PR?** upstream request |
+| A closed chat tab comes back as a chat | patch | `reopen/patch-chat.py` | never |
+| Agents start as chats from the `+` of the tab bar | patch | `new-menu/` | |
+| "Assistant" in the `cmd+n` menu | falta | open request 2026-11-21 | |
+
+## Files
+
+On hold: I am reviewing the whole file preview/viewer story (file-editor, `chat-links`, ticket 08-10). Nothing is tracked here until that is decided.
+
+## Tabs, spaces, keys
+
+| I want | Status | Delivered by | Goes away when |
+|---|---|---|---|
+| Tabs name themselves from the conversation title (Claude Code, Devin) | patch | `auto-tabs/` | upstream `tabs-tasks` names tabs |
+| `cmd+shift+t` reopens a closed tab; Devin resumes its session | patch | `reopen-tab` + `reopen/patch-plan.py` | **PR?** a Devin entry in `RESUME` |
+| `cmd+e` prefix menu with my commands and a Keep awake toggle | patch | `tmux-prefix/` | |
+| Bug/feature requests from the app (`cmd+e` then `b`) | mine | `mods/submit` | |
+| All shortcuts window (`cmd+/`) | mine | `mods/keys-help` | |
+| Devin status and icon in Herdr | mine | `integrations/devin/` (OSC 7501 hooks) | Herdr reads Devin natively |
+| Alerts when an agent needs me or finishes | upstream | `desktop-notifications` (borrowed) | |
+
+## Not wanted anymore
+
+- Agents opening in chat view automatically: the loop made tabs flap (`integrations/auto-chat`, disabled).
+- Chat-quote Reply, first attempt: buggy, back to `falta`.
