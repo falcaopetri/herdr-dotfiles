@@ -120,12 +120,17 @@ EDITS.append((
     "      .child(this.program(t, row, expanded ? 18 : 16).when(quiet || !row.available, el => el.opacity(0.5)))\n",
     "      .when(num >= 1 && num <= 9, el => el.child(div().flex_none().w(22).whitespace_nowrap().text_size(10).text_color(t.dim).child(`\\u2318${num}`)))\n"
     "      .child(this.program(t, row, expanded ? 18 : 16).when(quiet || !row.available, el => el.opacity(0.5)))\n"))
+missing = []
 for old, new in EDITS:
     # The folding of sub-agents (the last edit on the entries loop) supersedes the one for folders: the second no longer shows.
     if new in s or (old.startswith("          for (const entry of folder.entries) if (open ||") and "let cut = null;" in s):
         continue
     if s.count(old) != 1:
-        sys.exit("patch-sidebar.py: anchor not found in %s: %r; nothing changed (update the patch)" % (f, old[:50]))
+        missing.append(old)  # keep going: one run lists every anchor a pin bump broke
+        continue
     s = s.replace(old, new)
+if missing:
+    sys.exit("patch-sidebar.py: %d anchor(s) not found in %s; nothing changed (update the patch):\n%s"
+             % (len(missing), f, "\n".join("  %r" % m[:70] for m in missing)))
 f.write_text(s)
 print("agent-sidebar: folder headings always, agent-sidebar.<n> jumps")

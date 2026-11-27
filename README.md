@@ -117,7 +117,8 @@ commit and re-run `./install.sh`.
 | `requests.md` | backlog written by `submit` (created on first use) |
 | `sources.tsv` | borrowed mods: repo, path, commit, license, default/optional |
 | `shepherdr.pin` | Shepherdr's repo and commit |
-| `install.sh`, `upstream.sh`, `check.sh` | install; newer commits upstream; validate scripts, JSON, my mods and every patch (replayed twice on a temp copy of the live mods) |
+| `install.sh`, `upstream.sh`, `check.sh` | install; newer commits upstream, with titles; validate scripts, JSON, my mods and every patch (replayed twice on a temp copy of the live mods; `--against-pins` replays them all on the mods as the pins have them, before a pin moves) |
+| `integrations/apply-all.sh` | the patches to Shepherdr's and borrowed mods, in order (steps 4c-4f2), sourced by `install.sh` and `check.sh` |
 | `integrations/<name>/` | patches and hooks; the chat ones carry `apply.sh` + `README.md` and need no edit to `install.sh` |
 | `integrations/devin/` | hooks reporting Devin's status to Herdr (OSC 7501) |
 

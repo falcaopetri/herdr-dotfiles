@@ -37,7 +37,7 @@ Do not edit, in the app home or here, anything that belongs to someone else:
   name into `mods/` here.
 - Borrowed mods listed in `sources.tsv` (`reopen-tab`). Move the pin instead.
 
-Exceptions, all anchored patches under `integrations/<name>/` that `install.sh` re-applies (each has its own `README.md`; `./check.sh` validates them): `devin/chat/patch-chat.py` (Shepherdr's `chat` for Devin), `reopen/patch-plan.py` (Devin in the `reopen-tab` mod's `RESUME` table; the user approved this patch instead of a clone) and, only while herdr-chat is installed, the rest: `reopen/patch-chat.py`, `agent-sidebar/`, `new-menu/`, `chat-cache/`, `chat-links/`, `chat-panel/`. herdr-chat's `chat` mod then stands in for Shepherdr's (`mods/chat.orig`): see the README. Don't hand-edit `mods/chat` otherwise; when a pin bump breaks a patch's anchors, fix the patch.
+Exceptions, all anchored patches under `integrations/<name>/` that `install.sh` re-applies (the list and order are `integrations/apply-all.sh`; `docs/ux.md` says what each delivers and when it can go; each has its own `README.md` or docstring). Two were approved explicitly instead of a clone: `devin/chat/patch-chat.py` (Shepherdr's `chat` for Devin) and `reopen/patch-plan.py` (Devin in the `reopen-tab` mod's `RESUME` table). The rest apply only while herdr-chat is installed: herdr-chat's `chat` mod then stands in for Shepherdr's (`mods/chat.orig`): see the README. Don't hand-edit `mods/chat` otherwise; when a pin bump breaks a patch, fix the patch.
 
 Only my own files are committed. No custom layouts, no other mods for now (see README).
 
@@ -71,9 +71,11 @@ truth for the API. In short:
 
 ## Pins and updates
 
-`./upstream.sh` (needs `gh`) reports which pins (`shepherdr.pin`, `sources.tsv`) have newer commits. To move one, edit the
-commit and re-run `./install.sh`. Read the upstream diff first: these mods run programs and read files on this machine
-(see the README's note on what Shepherdr and `reopen-tab` touch).
+`./upstream.sh` (needs `gh`) reports which pins (`shepherdr.pin`, `herdr-chat.pin`, `sources.tsv`) have newer commits, with their titles.
+To move one: edit its commit, run `./check.sh --against-pins` (replays every patch on the mods as the pins have them, lists each
+one that broke), fix the patches, update `docs/ux.md`, then `./install.sh`. Read the upstream diff first: these mods run programs
+and read files on this machine (see the README's note on what Shepherdr and `reopen-tab` touch). `shepherdr.pin` is held on
+purpose (see its comment).
 
 ## Rules
 

@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Validates the repo without touching the app home: syntax of the scripts, JSON, my mods, and every
 # integrations/*/apply.sh replayed (twice, for idempotence) on a temp copy of the live mods.
-# Usage: ./check.sh [--quick]   (--quick skips the patch replay)
+# Usage: ./check.sh [--quick|--against-pins]
+#   --quick          skips the patch replay
+#   --against-pins   also replays every patch of install.sh (integrations/apply-all.sh) on the mods as the pins in sources.tsv,
+#                    herdr-chat.pin and shepherdr.pin have them (downloads what is not cached): run it BEFORE moving a pin
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_LIVE="${HERDR_APP_HOME:-$HOME/.config/herdr-app}"
@@ -57,6 +60,43 @@ if [[ ${1:-} != --quick ]]; then
     for f in "$TMP"/mods/chat/*.js; do node --check "$f" 2>&1 || bad "node --check ${f#$TMP/}"; done
     herdr-app check "$TMP/mods/chat" || bad "herdr-app check on the patched chat"
   fi
+fi
+
+if [[ ${1:-} = --against-pins ]]; then
+  step "every patch on the pinned upstream mods"
+  CACHE="${HERDR_DOTFILES_CACHE:-$HOME/.cache/herdr-dotfiles}"; mkdir -p "$CACHE"
+  CHATSRC="${HERDR_CHAT_SRC:-$HOME/src/herdr-chat}"; SHEPSRC="${SHEPHERDR_SRC:-$HOME/src/shepherdr}"
+  PT="$(mktemp -d)"; trap 'rm -rf "$PT"' EXIT; mkdir -p "$PT/mods" "$PT/x"
+  while IFS=$'\t' read -r mod repo subpath sha _l _m; do
+    [[ -z $mod || $mod == \#* ]] && continue
+    tb="$CACHE/${repo//\//_}-$sha.tar.gz"
+    if [[ ! -s $tb ]]; then
+      curl -fsSL --retry 3 -o "$tb.part" "https://codeload.github.com/$repo/tar.gz/$sha" && mv "$tb.part" "$tb" || { bad "download $repo@${sha:0:7}"; continue; }
+    fi
+    mkdir -p "$PT/x/$mod" && tar -xzf "$tb" -C "$PT/x/$mod" --strip-components=1 && mkdir -p "$PT/mods/$mod" \
+      && rsync -a --exclude '*.d.ts' --exclude jsconfig.json "$PT/x/$mod/$subpath/" "$PT/mods/$mod/"
+  done < "$HERE/sources.tsv"
+  read -r _ csha < <(grep -v '^#' "$HERE/herdr-chat.pin"); read -r _ ssha < <(grep -v '^#' "$HERE/shepherdr.pin")
+  git -C "$CHATSRC" cat-file -e "$csha^{commit}" 2>/dev/null || git -C "$CHATSRC" fetch -q origin || bad "fetch herdr-chat@${csha:0:7}"
+  git -C "$SHEPSRC" cat-file -e "$ssha^{commit}" 2>/dev/null || git -C "$SHEPSRC" fetch -q origin || bad "fetch shepherdr@${ssha:0:7}"
+  mkdir -p "$PT/chat" "$PT/shep"
+  git -C "$CHATSRC" archive "$csha" herdr-app/mods | tar -x -C "$PT/chat" || bad "herdr-chat@${csha:0:7} has no herdr-app/mods"
+  git -C "$SHEPSRC" archive "$ssha" mods | tar -x -C "$PT/shep" 2>/dev/null || echo "note: shepherdr@${ssha:0:7} has no mods/ (the patches for its mods will be skipped by their own conditions)"
+  for m in chat new-chat chat-menu chat-agents; do [[ -d "$PT/chat/herdr-app/mods/$m" ]] && cp -R "$PT/chat/herdr-app/mods/$m" "$PT/mods/$m"; done
+  [[ -d "$PT/shep/mods/chat" ]] && cp -R "$PT/shep/mods/chat" "$PT/mods/chat.orig"
+  for m in tabs-tasks new-menu-tasks pane-chat; do [[ -d "$PT/shep/mods/$m" ]] && cp -R "$PT/shep/mods/$m" "$PT/mods/$m"; done
+  APP="$PT"; backup() { :; }; HERDR_CHAT=0; [[ -f "$PT/mods/new-chat/mod.json" ]] && HERDR_CHAT=1; KEEP_GOING=1
+  for round in 1 2; do
+    FAILED=(); source "$HERE/integrations/apply-all.sh" >"$PT/out.txt" 2>&1 || bad "round $round aborted"
+    grep -v '^$' "$PT/out.txt"
+    for p in ${FAILED[@]+"${FAILED[@]}"}; do bad "round $round: $p"; done
+    if [[ $round = 1 ]]; then cp -R "$PT/mods" "$PT/mods.r1"
+    else diff -rq "$PT/mods.r1" "$PT/mods" >/dev/null || bad "round 2 changed files: a patch is not idempotent"; fi
+  done
+  for f in "$PT"/mods/*/*.js; do node --check "$f" 2>&1 || bad "node --check ${f#$PT/}"; done
+  for m in chat agent-sidebar tabs-tasks new-menu-tasks reopen-tab tmux-prefix; do
+    [[ -d "$PT/mods/$m" ]] && { herdr-app check "$PT/mods/$m" >/dev/null 2>&1 || { herdr-app check "$PT/mods/$m" 2>&1 | grep -v WARN | tail -5; bad "herdr-app check $m (pinned)"; }; }
+  done
 fi
 
 echo; [[ $fail = 0 ]] && echo "check: all good" || { echo "check: FAILED"; exit 1; }

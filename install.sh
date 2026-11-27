@@ -37,7 +37,7 @@ if [[ $extra != *" --no-shepherdr "* ]]; then
 fi
 if [[ $extra != *" --no-herdr-chat "* ]]; then
   read -r crepo csha < <(grep -v '^#' "$HERE/herdr-chat.pin")
-  [[ -d "$CHATSRC/.git" ]] || git clone -q --no-checkout "https://github.com/$crepo" "$CHATSRC"
+  [[ -e "$CHATSRC/.git" ]] || git clone -q --no-checkout "https://github.com/$crepo" "$CHATSRC"
   git -C "$CHATSRC" cat-file -e "$csha^{commit}" 2>/dev/null || { echo "fetch herdr-chat@${csha:0:7}"; git -C "$CHATSRC" fetch -q origin; }
 fi
 while IFS=$'\t' read -r mod repo _subpath sha _license mode; do
@@ -130,70 +130,9 @@ if [[ -f "$APP/layouts/shepherdr.json" && -d "$APP/mods/file-editor" ]]; then
   echo "layout shepherdr-files  (Shepherdr + file-editor in place of Files; ctrl+shift+l to switch)"
 fi
 
-# 4c. Devin in Shepherdr's chat: a small, anchored patch to its `chat` and `pane-chat` mods (a clone under another name would break
-#     pane-chat, spaces-chat, coordinator, which look for mod "chat") plus devin-chat.py, which turns Devin's sqlite
-#     session into the log format the chat reads. Re-applied on every install; `shepherdr update` undoes it until then.
-if [[ -d "$APP/mods/chat" && $HERDR_CHAT = 0 ]]; then
-  backup mods/chat; backup mods/pane-chat
-  python3 -I "$HERE/integrations/devin/chat/patch-chat.py" "$APP"
-fi
-
-# 4d. Tabs name themselves (longwave/herdr-auto-tabs' names.js, plus Devin) from Shepherdr's tab bar: a small anchored patch to
-#     `tabs-tasks`. Re-applied on every install; `shepherdr update` undoes it until then.
-if [[ -d "$APP/mods/tabs-tasks" && -f "$APP/mods/auto-tabs/names.js" ]]; then
-  backup mods/tabs-tasks
-  python3 -I "$HERE/integrations/auto-tabs/patch-tabs.py" "$APP"
-fi
-
-# 4e. Reopen a closed tab with its Devin session: one anchored entry in reopen-tab's RESUME table (claude and codex only upstream).
-#     Re-applied on every install; moving the pin in sources.tsv undoes it until then.
-if [[ -f "$APP/mods/reopen-tab/plan.js" ]]; then
-  backup mods/reopen-tab
-  python3 -I "$HERE/integrations/reopen/patch-plan.py" "$APP"
-  # With herdr-chat installed, a closed chat tab comes back as a chat (not as its host's terminal).
-  [[ -f "$APP/mods/new-chat/mod.json" ]] && python3 -I "$HERE/integrations/reopen/patch-chat.py" "$APP"
-fi
-
-# 4e2. tmux-prefix (borrowed example): my commands and the live Keep awake toggle in its list, prefix shown as cmd+e.
-if [[ -f "$APP/mods/tmux-prefix/main.js" ]]; then
-  python3 -I "$HERE/integrations/tmux-prefix/patch-bindings.py" "$APP"
-fi
-
-# 4e4. herdr-chat opens Shepherdr's Assistant tab (props role/slot/folder/settings, no chat id).
-if [[ $HERDR_CHAT = 1 && -f "$APP/mods/chat/main.js" ]]; then
-  backup mods/chat
-  python3 -I "$HERE/integrations/assistant/patch-assistant.py" "$APP"
-fi
-
-# 4e5. herdr-chat patches that carry their own integrations/<name>/apply.sh (chat-cache, chat-links, chat-panel, ...):
-#      sourced in name order; each checks its own conditions. A new patch of this kind needs no edit here.
-for apply in "$HERE"/integrations/*/apply.sh; do
-  [[ -f "$apply" ]] && source "$apply"
-done
-
-# 4f. agent-sidebar (optional mod): folder headings always, and agent-sidebar.<n> jump commands (cmd+1..9 in shepherdr-files).
-#     Re-applied on every install; moving the pin in sources.tsv undoes it until then.
-if [[ -f "$APP/mods/agent-sidebar/main.js" ]]; then
-  backup mods/agent-sidebar
-  python3 -I "$HERE/integrations/agent-sidebar/patch-sidebar.py" "$APP"
-  # The row's second-click Close ends the session (Devin: archived first) and closes its tab.
-  python3 -I "$HERE/integrations/agent-sidebar/patch-close.py" "$APP"
-  # option+1..9 in the launcher starts the Nth program (matches the keystroke, not the typed character).
-  [[ -f "$APP/mods/agent-sidebar/launcher.js" ]] &&
-    python3 -I "$HERE/integrations/agent-sidebar/patch-launcher-keys.py" "$APP"
-  # With herdr-chat installed (its new-chat mod), a new agent session in an open space is one of its chats.
-  [[ -f "$APP/mods/new-chat/mod.json" && -f "$APP/mods/agent-sidebar/launcher.js" ]] &&
-    python3 -I "$HERE/integrations/agent-sidebar/patch-launcher.py" "$APP"
-  # The + of the tab bar (Shepherdr's new-menu-tasks) starts agents the same way.
-  [[ -f "$APP/mods/new-chat/mod.json" && -f "$APP/mods/new-menu-tasks/main.js" ]] &&
-    { backup mods/new-menu-tasks; python3 -I "$HERE/integrations/new-menu/patch-agents.py" "$APP"; }
-fi
-
-# 4f2. herdr-chat's `chat` has no session-note.sh, but the SessionStart hook Shepherdr put in Claude's/Codex's config still points at
-#      mods/chat/session-note.sh ("hook failed: No such file"). Give it Shepherdr's copy (kept in mods/chat.orig).
-if [[ $HERDR_CHAT = 1 && -f "$APP/mods/chat.orig/session-note.sh" && -d "$APP/mods/chat" ]]; then
-  install -m 755 "$APP/mods/chat.orig/session-note.sh" "$APP/mods/chat/session-note.sh"
-fi
+# 4c-4f2. The patches to Shepherdr's and the borrowed mods (Devin in chat, auto-tabs, reopen, tmux-prefix, assistant, herdr-chat
+#         patches with an apply.sh, agent-sidebar, new-menu): one list, integrations/apply-all.sh, which check.sh also replays.
+source "$HERE/integrations/apply-all.sh"
 
 # 4g. Agents open in chat view: a small anchored addition to pane-chat (once per terminal). Re-applied on every install;
 #     `shepherdr update` undoes it until then.
