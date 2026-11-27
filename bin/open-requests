@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+"""Prints the open entries of requests.md (`- [ ]`), each with its indented continuation lines, so nothing is cut off.
+Usage: bin/open-requests [path]      (default: requests.md at the repo root)"""
+import pathlib, sys
+
+path = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else pathlib.Path(__file__).resolve().parent.parent / "requests.md"
+entry, open_ = [], False
+for line in path.read_text().splitlines() + ["- end"]:
+    if line.startswith("- "):
+        if open_: print("\n".join(entry))
+        entry, open_ = [line], line.startswith("- [ ]")
+    elif entry:
+        entry.append(line)

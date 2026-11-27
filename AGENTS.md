@@ -24,7 +24,7 @@ into this repo, or the next `install.sh` will overwrite or lose it (`mods/<name>
 
 | Path here | Goes to (in the app home) | How |
 |---|---|---|
-| `keys.json`, `programs.json` | same names | **merged** with jq (`app * repo`): this repo wins per key, other keys survive |
+| `keys.json`, `programs.json`, `settings.json` | same names | **merged** with jq (`app * repo`): this repo wins per key, other keys survive |
 | `my-icons/` | `my-icons/` | copied |
 | `mods/keys-help/`, `mods/submit/` | `mods/<name>/` | my own mods, synced with `--delete` |
 | `sources.tsv` | `mods/<name>/` | other people's mods: fetched at install, pinned to a commit, never copied into this repo |
@@ -67,7 +67,9 @@ truth for the API. In short:
 
 ## Requests
 
-`requests.md` (created by the `submit` mod, `cmd+e` then `b`) is my backlog for this repo: `- [ ] date · bug|feature · text`. When a space opens here, read the open entries, and tick them (`[x]`) once implemented.
+`requests.md` (created by the `submit` mod, `cmd+e` then `b`) is my backlog for this repo: `- [ ] date · bug|feature · text`. When a space opens here, run `bin/open-requests` (each open entry with its continuation lines; a plain `grep` cuts them off), and tick them (`[x]`) once implemented.
+
+Plate (the work-dashboard app): repo `~/Not synced/plate`; its data and its own `requests.md` live in `~/Not Synced/yasb/x/Plate/`. Plate's items go there, not here.
 
 ## Pins and updates
 

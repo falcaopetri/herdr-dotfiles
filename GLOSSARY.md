@@ -38,6 +38,10 @@ _Avoid_: kill, delete
 **Archive**:
 A Devin-only state that removes a session from Devin's list. Claude Code has none.
 
+**Goal**:
+One sentence, set when a session starts (by me in the launcher, or by Plate, e.g. "Revisar PR #X"), that says what the session is for. It is the session's title on the tab and in the sidebar, cut to about 40 characters. It is not a prompt: nothing is sent to the agent unless Plate also passes a prompt.
+_Avoid_: name, title (the title is what is shown; the goal is where it comes from)
+
 **Launcher**:
 The `cmd+n` window that starts a session: pick a folder, then a program.
 _Avoid_: new menu (that is the + of the tab bar, a different menu)

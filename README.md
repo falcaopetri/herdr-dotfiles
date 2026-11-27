@@ -13,7 +13,7 @@ git clone https://github.com/falcaopetri/herdr-dotfiles ~/herdr-dotfiles
 ```
 
 Re-run after `git pull` to update. Whatever it replaces is saved in `~/.config/herdr-app/backup-<time>/`.
-`keys.json` and `programs.json` are merged (this repo wins per key), so keys from other sources survive.
+`keys.json`, `programs.json` and `settings.json` are merged (this repo wins per key), so keys from other sources survive. `settings.json` here carries only what I set (`font_family`, a monospace font that ships with macOS, so code and ASCII blocks in the chat align).
 `./install.sh --no-shepherdr` skips Shepherdr, `--no-herdr-chat` skips herdr-chat. `./install.sh --fetch` only downloads (the one step that needs the internet: one tarball per mod repo, one `git fetch` for Shepherdr, cached in `~/.cache/herdr-dotfiles`, override with `HERDR_DOTFILES_CACHE`); a plain `./install.sh` afterwards works offline, so on a restricted network run `--fetch` there and install anywhere. `HERDR_APP_HOME`, `DEVIN_CONFIG_HOME` and `SHEPHERDR_SRC`
 (default `~/src/shepherdr`) override locations.
 Then `shepherdr doctor`, and `ctrl+shift+l` to pick the Shepherdr layout.
@@ -112,7 +112,7 @@ commit and re-run `./install.sh`.
 
 | Path | What |
 |---|---|
-| `keys.json`, `programs.json`, `my-icons/` | merged into the app home |
+| `keys.json`, `programs.json`, `settings.json`, `my-icons/` | merged into the app home |
 | `mods/keys-help/`, `mods/submit/` | my mods |
 | `requests.md` | backlog written by `submit` (created on first use) |
 | `sources.tsv` | borrowed mods: repo, path, commit, license, default/optional |

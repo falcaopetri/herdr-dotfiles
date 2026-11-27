@@ -11,6 +11,8 @@ rows = []
 for f in sorted((root / "issues").glob("[0-9][0-9]-*.md")):
     t = f.read_text()
     title = re.match(r"# (\d+) · (.*)", t)
+    if not title:
+        sys.exit("%s: first line must be `# NN · title`" % f.name)
     status = re.search(r"^Status: (.*)$", t, re.M)
     blocked = re.search(r"^Blocked by: (.*)$", t, re.M)
     b = blocked.group(1).strip() if blocked else ""

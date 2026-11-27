@@ -87,7 +87,7 @@ echo "$HERE" > "$APP/dotfiles-path"   # where the `submit` mod appends requests.
 # 2b. Nothing goes back to the internet: the app's anonymous telemetry off, and Shepherdr's "Feedback offers" off (agents
 #     never offer to file issues on GitHub; ideas go to requests.md via the `submit` mod). Both are merged into live files.
 backup settings.json
-jq '.telemetry = false' "$APP/settings.json" > "$APP/settings.json.tmp" && mv "$APP/settings.json.tmp" "$APP/settings.json"
+jq -s '.[0] * .[1] | .telemetry = false' "$APP/settings.json" "$HERE/settings.json" > "$APP/settings.json.tmp" && mv "$APP/settings.json.tmp" "$APP/settings.json"   # settings.json here: only the keys I set (font_family)
 SCFG="$HOME/.config/shepherdr/settings.json"
 if [[ -f "$SCFG" ]]; then
   mkdir -p "$BACKUP/shepherdr" && cp "$SCFG" "$BACKUP/shepherdr/settings.json"

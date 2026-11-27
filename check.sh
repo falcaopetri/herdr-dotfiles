@@ -16,7 +16,7 @@ step "shell syntax"
 for f in install.sh upstream.sh check.sh integrations/*/*.sh; do bash -n "$HERE/$f" || bad "$f"; done
 
 step "JSON"
-for f in keys.json programs.json integrations/devin/hooks.snippet.json; do
+for f in keys.json programs.json settings.json integrations/devin/hooks.snippet.json; do
   [[ -f "$HERE/$f" ]] && { jq empty "$HERE/$f" || bad "$f"; }
 done
 
