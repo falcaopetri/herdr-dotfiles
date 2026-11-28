@@ -25,8 +25,8 @@ for f in "$HERE"/integrations/*/*.py "$HERE"/integrations/*/*/*.py; do
   [[ -f "$f" ]] && { python3 -B -c 'import ast,sys; ast.parse(open(sys.argv[1]).read())' "$f" || bad "${f#$HERE/}"; }
 done
 
-step "unit tests of the patches' helpers (node --test)"
-tests=("$HERE"/integrations/*/*.test.js)
+step "unit tests of the patches' helpers and my mods (node --test)"
+tests=("$HERE"/integrations/*/*.test.js "$HERE"/mods/*/*.test.js)
 [[ -f "${tests[0]}" ]] && { node --test "${tests[@]}" >/dev/null 2>&1 || { node --test "${tests[@]}" 2>&1 | tail -30; bad "node --test"; }; }
 
 step "ticket map (.scratch)"

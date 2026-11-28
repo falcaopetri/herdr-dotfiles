@@ -47,6 +47,14 @@ while IFS=$'\t' read -r mod repo _subpath sha _license mode; do
   echo "fetch $repo@${sha:0:7}"
   curl -fsSL --retry 3 -o "$f.part" "https://codeload.github.com/$repo/tar.gz/$sha" && mv "$f.part" "$f"
 done < "$HERE/sources.tsv"
+# pele (pele.pin): the npm tarball, checked against its SHA-256 (a mismatch deletes it and stops: nothing unchecked is ever installed).
+read -r pver psha < <(grep -v '^#' "$HERE/pele.pin")
+PELE_TGZ="$CACHE/pele-$pver.tgz"
+if [[ ! -s $PELE_TGZ ]]; then
+  echo "fetch pele@$pver"
+  curl -fsSL --retry 3 -o "$PELE_TGZ.part" "https://registry.npmjs.org/pele/-/pele-$pver.tgz" && mv "$PELE_TGZ.part" "$PELE_TGZ"
+fi
+[[ $(shasum -a 256 "$PELE_TGZ" | cut -d' ' -f1) == "$psha" ]] || { rm -f "$PELE_TGZ"; echo "pele-$pver.tgz does not match the SHA-256 in pele.pin; deleted." >&2; exit 1; }
 if [[ $extra == *" --fetch "* ]]; then echo "Downloaded into $CACHE (and $SRC). Run ./install.sh to install, offline."; exit 0; fi
 
 # 0b. herdr-chat (my fork, devin-provider branch), at its pinned commit, from a stable clone ($CHATSRC). Its `chat` mod has the same
@@ -97,11 +105,17 @@ fi
 # 3. My mods.
 for d in "$HERE"/mods/*/; do
   n=$(basename "$d"); backup "mods/$n"
-  mkdir -p "$APP/mods/$n" && rsync -a --delete "$d" "$APP/mods/$n/"
+  mkdir -p "$APP/mods/$n" && rsync -a --delete --exclude pele.js --exclude .cache "$d" "$APP/mods/$n/"   # pele.js (step 3b) and the render cache are not in the repo
 done
 
-# 4. Other people's mods, at the commit in sources.tsv.
+# 3b. pele (pele.pin, MIT) into my markdown-pele mod: dist/pele.js from the checked tarball; never committed.
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+mkdir -p "$APP/mods/markdown-pele" "$tmp/pele" && tar -xzf "$PELE_TGZ" -C "$tmp/pele" package/dist/pele.js
+if cmp -s "$tmp/pele/package/dist/pele.js" "$APP/mods/markdown-pele/pele.js"; then :; else
+  backup mods/markdown-pele/pele.js; cp "$tmp/pele/package/dist/pele.js" "$APP/mods/markdown-pele/pele.js"; echo "mod   markdown-pele  (pele@$pver, MIT)"
+fi
+
+# 4. Other people's mods, at the commit in sources.tsv.
 while IFS=$'\t' read -r mod repo subpath sha license mode; do
   [[ -z $mod || $mod == \#* ]] && continue
   want "$mod" "$mode" || { echo "skip  $mod (optional: ./install.sh $mod)"; continue; }

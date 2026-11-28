@@ -60,6 +60,10 @@ Decided 2026-11-28 (research in `.scratch/herdr-backlog/research/community-setup
 | One popup to find tabs, agents, files, commands | falta | `better-search` (optional pin); files only in git repos: munza/herdr-mods#79; ticket 20 | the request is answered |
 | A file path in chat text opens in a viewer | falta | ticket 09 (will open the Markdown mod of ticket 25) | |
 
+| I want | Status | Delivered by | Goes away when |
+|---|---|---|---|
+| A Markdown file rendered with every ```` ```mermaid ```` block drawn as a diagram of any type (flowchart, sequence, pie, gantt, ...), in the Herdr theme, read-only | mine | `mods/markdown-pele` (ticket 25) + pele (MIT, `pele.pin`, fetched by `install.sh` with a SHA-256) | file-editor or Herdr draws Mermaid fully by itself. Opening it from a click on a path in chat is a separate ticket; for now `herdr-app do tab.new '{"mod":"markdown-pele","props":{"file":"/path.md"}}'` |
+
 ## Tabs, spaces, keys
 
 | I want | Status | Delivered by | Goes away when |
