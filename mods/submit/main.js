@@ -6,7 +6,7 @@
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, TextareaState, Textarea } from "gpui-base";
-import { appHome, closeOverlay, notify, props, readTextFile, theme, writeTextFile } from "herdr";
+import { appHome, closeOverlay, exec, notify, pickFiles, props, readTextFile, theme, writeTextFile } from "herdr";
 
 const pad = (n) => String(n).padStart(2, "0");
 const stamp = () => {
@@ -14,10 +14,14 @@ const stamp = () => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
 
+const IMAGE = /\.(png|jpe?g|gif|webp|bmp|heic|svg)$/i;
+const baseName = (p) => p.split("/").pop();
+
 export default class Submit extends View {
   init(_props, cx) {
     this.kind = "bug";
     this.error = "";
+    this.images = []; // absolute source paths, copied into <repo>/requests-assets/ on submit
     this.input = TextareaState.new({ placeholder: "What is broken, or what should it do?" });
     this.input.set_auto_grow(2, 8);
     this.inputFocused = true;
@@ -29,21 +33,52 @@ export default class Submit extends View {
     this.handle = cx.focus_handle();
   }
 
+  // The text field takes text only (the mod API has no image clipboard read), so images come from a file picker
+  // or from files dropped on the dialog.
+  addImages(paths, cx) {
+    const ok = (paths ?? []).filter((p) => IMAGE.test(p) && !this.images.includes(p));
+    if ((paths ?? []).length && !ok.length) this.error = "Only image files can be attached.";
+    else this.error = "";
+    this.images.push(...ok);
+    this.input.focus();
+    cx.notify();
+  }
+
+  attach(cx) {
+    cx.spawn(async (cx) => {
+      try { this.addImages(await pickFiles({ prompt: "Attach", multiple: true }), cx); }
+      catch (e) { this.error = String(e?.message ?? e); cx.notify(); }
+    });
+  }
+
   submit(cx) {
     // Keep line breaks: continuation lines are indented so they stay inside the list item.
     const text = this.input.value().replace(/[ \t]+\n/g, "\n").trim().replace(/\n{2,}/g, "\n").replace(/\n/g, "\n  ");
-    if (!text) return;
+    if (!text && !this.images.length) return;
     const overlay = props()?.overlay;
     cx.spawn(async (cx) => {
       try {
         const where = (await readTextFile(`${appHome()}/dotfiles-path`))?.trim();
         if (!where) throw new Error("no dotfiles-path: run ./install.sh");
+        const links = [];
+        if (this.images.length) {
+          const dir = `${where}/requests-assets`;
+          await exec("mkdir", ["-p", dir]);
+          const tag = stamp().replace(/[- :]/g, "").replace(/^(\d{8})(\d{4})$/, "$1-$2");
+          for (const src of this.images) {
+            const name = `${tag}-${baseName(src).replace(/[^A-Za-z0-9._-]+/g, "-")}`;
+            const r = await exec("cp", ["-n", src, `${dir}/${name}`]);
+            if (r?.code) throw new Error(`could not copy ${baseName(src)}: ${(r.stderr ?? "").trim()}`);
+            links.push(`![](requests-assets/${name})`);
+          }
+        }
+        const entry = [text, links.join(" ")].filter(Boolean).join("\n  ");
         const file = `${where}/requests.md`;
         const old = await readTextFile(file);
         const head = old === null ? "# Requests\n\nBugs and feature requests about this setup, from the Submit dialog (`cmd+e` then `b`). Open ones are `- [ ]`.\n\n" : old.replace(/\n*$/, "\n");
-        await writeTextFile(file, `${head}- [ ] ${stamp()} · ${this.kind} · ${text}\n`, old);
+        await writeTextFile(file, `${head}- [ ] ${stamp()} · ${this.kind} · ${entry}\n`, old);
         closeOverlay(overlay);
-        notify({ title: "Submitted", body: `${this.kind}: ${text.replace(/\n\s*/g, " ")}`, level: "info", timeout: 3000 });
+        notify({ title: "Submitted", body: `${this.kind}: ${(text || "image").replace(/\n\s*/g, " ")}`, level: "info", timeout: 3000 });
       } catch (e) {
         this.error = String(e?.message ?? e);
         cx.notify();
@@ -68,12 +103,19 @@ export default class Submit extends View {
       .text_color(this.kind === kind ? t.foreground : t.dim)
       .on_click((_e, cx) => { this.kind = kind; this.input.focus(); cx.notify(); }).child(kind);
     return v_flex().id("submit").track_focus(this.handle).on_key_down((e, cx) => this.key(e, cx))
+      .on_drop((e, cx) => this.addImages(e.paths, cx))
       .w_full().min_h(0).p(18).bg(t.popover).text_color(t.foreground)
       .child(h_flex().items_center().child(div().flex_1().text_size(15).font_semibold().child("Submit a request"))
         .child(div().text_size(11).text_color(t.dim).child("Esc")))
       .child(h_flex().pt(16).gap(8).child(tab("bug")).child(tab("feature")))
       .child(div().pt(12))
       .child(Textarea.new(this.input).px(10).py(8).rounded(9).border_1().border_color(this.inputFocused ? t.accent : t.input).bg(t.background).text_size(12.8).text_color(t.foreground))
+      .child(h_flex().pt(8).gap(8).items_center().flex_wrap()
+        .child(h_flex().id("attach").h(24).px(10).items_center().rounded(6).border_1().border_color(t.input).bg(t.raised)
+          .text_size(11.5).cursor_pointer().hover(s => s.opacity(0.88)).on_click((_e, cx) => this.attach(cx)).child("Attach image…"))
+        .children(this.images.map((p, i) => h_flex().id(`img-${i}`).h(24).px(8).gap(6).items_center().rounded(6).bg(t.raised)
+          .text_size(11.5).text_color(t.dim).cursor_pointer().hover(s => s.opacity(0.7))
+          .on_click((_e, cx) => { this.images.splice(i, 1); cx.notify(); }).child(`${baseName(p)}  ×`))))
       .child(div().pt(6).text_size(11.5).text_color(this.error ? t.danger ?? "#e5484d" : t.dim)
         .child(this.error || "Enter: submit · Shift+Enter: new line. Appended to requests.md in the herdr-dotfiles repo."))
       .child(h_flex().pt(20).gap(8).justify_end()
