@@ -12,16 +12,23 @@ export function pickQuote(src, sel) {
   return String(sel.text ?? "").trim();
 }
 
-// Adds a quote to a list, unless it is empty or already there.
-export function addQuote(list, q) {
-  return !q || list.includes(q) ? list : [...list, q];
+// Adds a quote item { text, ... } to a list, unless its text is empty or already there.
+export function addQuote(list, item) {
+  return !item?.text || list.some((x) => x.text === item.text) ? list : [...list, item];
 }
 
-// One message: each quote as `> ` blockquote lines, a blank line between quotes, then the typed text.
-export function withQuotes(quotes, text) {
-  if (!quotes?.length) return text;
-  const q = quotes.map((s) => s.split("\n").map((l) => (l ? "> " + l : ">")).join("\n")).join("\n\n");
-  return text.trim() ? q + "\n\n" + text : q;
+// One message from quote items [{ text, comment? }] and the main input text (the general comment): each quote numbered,
+// as `> ` blockquote lines, then its own comment after a blank line (none: the quote alone); then the general comment.
+// No quotes: the text as is.
+export function formatQuotes(items, text) {
+  if (!items?.length) return text;
+  const parts = items.map((it, i) => {
+    const q = it.text.split("\n").map((l) => (l ? "> " + l : ">")).join("\n");
+    const c = (it.comment ?? "").trim();
+    return `Quote ${i + 1}:\n${q}` + (c ? `\n\n${c}` : "");
+  });
+  if (text.trim()) parts.push(`General comment:\n${text.trim()}`);
+  return parts.join("\n\n");
 }
 
 // A one-line snippet for a chip.
