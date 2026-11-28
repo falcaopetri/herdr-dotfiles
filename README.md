@@ -28,6 +28,7 @@ Then `shepherdr doctor`, and `ctrl+shift+l` to pick the Shepherdr layout.
 | `tmux-prefix` | prefix menu (`cmd+e`): tmux-style keys + my commands + a live Keep awake toggle (`caffeinate -dis -w <Herdr pid>`: quitting Herdr ends it; pid in `keep-awake.pid`); patched by `integrations/tmux-prefix/patch-bindings.py` (step 4e2, one anchored edit set, re-applied on install; runs `hc` to forward keys, `exec` for caffeinate) | [herdrdev/herdr-layout-examples](https://github.com/herdrdev/herdr-layout-examples) | none stated |
 | `reopen-tab` | reopen closed tabs (`cmd+shift+t`) | [mustafaTokmak/herdr-reopen-tab](https://github.com/mustafaTokmak/herdr-reopen-tab) | MIT |
 | `file-editor` | file tree and tabbed editor (syntax highlighting, Markdown/SVG preview); used by the `shepherdr-files` layout; elsewhere `herdr-app do pane.split --direction right --mod file-editor` | [werlang/herdr-file-editor](https://github.com/werlang/herdr-file-editor) | none stated |
+| `markdown-pele` | a Markdown file rendered with every ```` ```mermaid ```` block drawn as a diagram of any Mermaid type (read-only; use `file-editor` to edit): `herdr-app do tab.new '{"mod":"markdown-pele","props":{"file":"/abs/path.md"}}'`. Reads the file it shows and its own `pele.js`; writes only its own `.cache/` (SVG per hash of source + theme colors, so a second open is instant). Re-renders when the file or the theme changes. A broken diagram shows its error and source. `install.sh` step 3b copies `dist/pele.js` from the npm tarball pinned in `pele.pin` (version + SHA-256, checked; never committed) | this repo; renderer [obsidianmd/pele](https://github.com/obsidianmd/pele) 1.13.0 (Mermaid 12.1 syntax) | MIT |
 | `session-peek` | bar (name, status, Keep, ✕) over the chat-view preview of a session that has no pane; opened by the patched `agent-sidebar` | this repo; based on Herdr's `peek` | Apache-2.0 |
 | Agents in chat view | **disabled** (the loop made tabs flap); `integrations/auto-chat/patch-auto-chat.py` is kept but `install.sh` step 4g is commented out | `integrations/auto-chat/` | |
 | `agent-sidebar` | sessions sidebar for `shepherdr-files` (see below); patched by `integrations/agent-sidebar/patch-sidebar.py`, `patch-close.py` (the row's ✕ ends the session, see below) | [jeffarese/herdr-agents-sidebar](https://github.com/jeffarese/herdr-agents-sidebar) | MIT |
@@ -113,10 +114,11 @@ commit and re-run `./install.sh`.
 | Path | What |
 |---|---|
 | `keys.json`, `programs.json`, `settings.json`, `my-icons/` | merged into the app home |
-| `mods/keys-help/`, `mods/submit/` | my mods |
+| `mods/keys-help/`, `mods/submit/`, `mods/markdown-pele/` | my mods |
 | `requests.md` | backlog written by `submit` (created on first use) |
 | `sources.tsv` | borrowed mods: repo, path, commit, license, default/optional |
 | `shepherdr.pin` | Shepherdr's repo and commit |
+| `pele.pin` | pele's npm version and SHA-256 (the Mermaid renderer of `markdown-pele`) |
 | `install.sh`, `upstream.sh`, `check.sh` | install; newer commits upstream, with titles; validate scripts, JSON, my mods and every patch (replayed twice on a temp copy of the live mods; `--against-pins` replays them all on the mods as the pins have them, before a pin moves) |
 | `integrations/apply-all.sh` | the patches to Shepherdr's and borrowed mods, in order (steps 4c-4f2), sourced by `install.sh` and `check.sh` |
 | `integrations/<name>/` | patches and hooks; the chat ones carry `apply.sh` + `README.md` and need no edit to `install.sh` |

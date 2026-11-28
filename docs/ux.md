@@ -52,6 +52,10 @@ Last reviewed against: herdr-chat 0.7.0 (fork `e0f6142`), agent-sidebar `88c609d
 
 On hold: I am reviewing the whole file preview/viewer story (file-editor, `chat-links`, ticket 08-10). Nothing is tracked here until that is decided.
 
+| I want | Status | Delivered by | Goes away when |
+|---|---|---|---|
+| A Markdown file rendered with every ```` ```mermaid ```` block drawn as a diagram of any type (flowchart, sequence, pie, gantt, ...), in the Herdr theme, read-only | mine | `mods/markdown-pele` (ticket 25) + pele (MIT, `pele.pin`, fetched by `install.sh` with a SHA-256) | file-editor or Herdr draws Mermaid fully by itself. Opening it from a click on a path in chat is a separate ticket; for now `herdr-app do tab.new '{"mod":"markdown-pele","props":{"file":"/path.md"}}'` |
+
 ## Tabs, spaces, keys
 
 | I want | Status | Delivered by | Goes away when |
