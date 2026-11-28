@@ -29,10 +29,10 @@ Last reviewed against: herdr-chat 0.7.0 (fork `e0f6142`), agent-sidebar `88c609d
 | The scheduler's own session (`herdr-automations`) is not listed | upstream | the mod skips `herdr.hidden` terminals; checked live 2026-11-27: it is not an agent and not listed | |
 | The space name shown beside a session in status grouping | falta | dropped: `patch-space-name.py` did not survive the layout change; "group by space" covers most of it | decide if I miss it |
 | Rename a session in place | upstream | the mod (F2, row action) | |
-| Tasks must not appear in the left sidebar | falta | ticket 04 | |
+| Tasks must not appear in the left sidebar | patch | `patch-sidebar.py` (hides terminals labelled `herdr.task`), ticket 04 | upstream or Shepherdr marks task sessions as not for the sidebar |
 | One title for a session on the tab and in the sidebar | falta | ticket 06 (the tab is `auto-tabs`, the sidebar is its own) | |
 | Optional name when starting an agent from the launcher | falta | ticket 07 | |
-| `cmd+w` on a Devin agent must not make it vanish from the sidebar | falta | ticket 16 | |
+| `cmd+w` on a Devin agent must not make it vanish from the sidebar | falta | ticket 16: cause found (closing a chat pane ends herdr-chat's host and `devin acp`; Claude only comes back through "Recently closed"); no fix yet | |
 
 ## Chat (herdr-chat, my fork `devin-provider`)
 
