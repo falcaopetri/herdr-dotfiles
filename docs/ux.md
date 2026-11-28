@@ -43,7 +43,7 @@ Last reviewed against: herdr-chat 0.7.0 (fork `e0f6142`), agent-sidebar `88c609d
 | Prompt cache warm/cold chip in the footer | patch | `chat-cache/` (ticket 13) | **PR?** |
 | File paths in messages open in the file viewer; Devin's `<ref_file>` tags too | patch | `chat-links/` (tickets 08, 09) | upstream links files, or the viewer has an API |
 | Shepherdr's Tasks panel and Assistant work with herdr-chat's `chat` | patch | `chat-panel/`, `assistant/` (ticket 15) | never, while I use both |
-| Select text in a message and reply with it; accumulate replies | falta | ticket 12: Herdr already has `TextView.on_selection_change`, the chat mod does not use it yet (my first attempt was dropped: `d8b7aee`) | the chat mod uses it |
+| Select text in a message and reply with it; accumulate replies | patch | `chat-quote/` (tickets 11, 12; built on `TextView.on_selection_change`, not the clipboard of `d8b7aee`); not yet checked in the window | **PR?** upstream request |
 | A closed chat tab comes back as a chat | patch | `reopen/patch-chat.py` | never |
 | Agents start as chats from the `+` of the tab bar | patch | `new-menu/` | |
 | "Assistant" in the `cmd+n` menu | falta | open request 2026-11-21 | |
