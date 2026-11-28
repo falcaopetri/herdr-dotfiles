@@ -71,7 +71,7 @@ Shepherdr merges its own keys (`ctrl+k` jump, `ctrl+shift+?`, `alt+1..9`, ...) a
 `install.sh` (step 2b) sets `telemetry: false` in the app's `settings.json` (no anonymous usage data) and `everywhere.agents.feedback: false` in `~/.config/shepherdr/settings.json` (agents never offer to file Shepherdr problems as GitHub issues). Ideas and bugs go to `requests.md` through the `submit` mod and stay on this machine.
 
 
-More herdr-chat patches live in `integrations/<name>/`, each with its own `README.md` and an `apply.sh` that `install.sh` sources in name order (step 4e5): `chat-cache` (prompt cache warm/cold in the footer), `chat-links` (file links open in the file viewer), `chat-panel` (the Tasks panel). `./check.sh` validates them all.
+More herdr-chat patches live in `integrations/<name>/`, each with its own `README.md` and an `apply.sh` that `install.sh` sources in name order (step 4e5): `chat-cache` (prompt cache warm/cold in the footer), `chat-links` (file links open in the file viewer), `chat-quote` (select text in a message, Reply, send it quoted), `chat-panel` (the Tasks panel). `./check.sh` validates them all.
 
 With herdr-chat installed, `install.sh` also copies Shepherdr's `session-note.sh` (from `mods/chat.orig`) into herdr-chat's `mods/chat`, because the SessionStart hook in Claude's and Codex's config still points there.
 
