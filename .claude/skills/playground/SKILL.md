@@ -40,3 +40,7 @@ Every `herdr-app …` and `hc` command aimed at the playground needs `HERDR_APP_
 - Close: find the process with `ps eww -ax | grep -E 'herdr-app$|HERDR_APP_HOME=.*herdr-app-test'`, check the PID's `HERDR_APP_HOME` says `herdr-app-test`, then `kill <pid>`. Never `pkill herdr-app`: the main window is `Herdr.app`, a different process, but the check costs nothing.
 - Reset to the real setup: close it, then run step 1 again.
 - Forget it: close it, then `rm -rf ~/.config/herdr-app-test`.
+
+## At the end
+
+When the experiment is done, ask whether to close the playground; do not end a session with its window still open.
