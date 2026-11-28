@@ -17,3 +17,6 @@ requests.md
 __pycache__/
 
 .claude/worktrees/
+
+# images attached through the submit dialog
+requests-assets/
