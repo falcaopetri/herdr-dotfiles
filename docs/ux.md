@@ -10,7 +10,7 @@ Status:
 - **PR?**: a patch that is generic enough to offer upstream.
 - **mine**: my own mod or a key in `keys.json`, nothing upstream to track.
 
-Last reviewed against: herdr-chat 0.7.0 (fork `e0f6142`), agent-sidebar `88c609d`, file-editor 0.4.0, preview-plus `06f1555`, better-search `35425e6`, Shepherdr `68be781` (2026-11-28).
+Last reviewed against: herdr-chat 0.7.0 (fork `e0f6142`), agent-sidebar `88c609d`, file-editor 0.4.0, preview-plus `06f1555`, better-search `35425e6`, Shepherdr `68be781` (2026-11-28), pele 1.13.0 (`pele.pin`).
 
 ## Sessions sidebar (agent-sidebar)
 
@@ -54,7 +54,6 @@ Decided 2026-11-28 (research in `.scratch/herdr-backlog/research/community-setup
 
 | I want | Status | Delivered by | Goes away when |
 |---|---|---|---|
-| Markdown preview with every Mermaid type, no Node or browser | falta | ticket 25: a mod of mine with pele (obsidianmd/pele); prototype in `.scratch/herdr-backlog/prototypes/pele/`; `preview-plus` (optional pin) is plan B, it draws only flowchart, sequence, state, class, ER | Herdr draws mermaid fences in `TextView.markdown` (herdr-app#1400) |
 | Copy a chat selection as raw Markdown (`cmd+shift+c`) | falta | ticket 24 | |
 | Copy a chat selection as rich text (`cmd+c`) for Teams | falta | waits on herdr-app#1585 (`write_to_clipboard` with HTML) | upstream |
 | One popup to find tabs, agents, files, commands | falta | `better-search` (optional pin); files only in git repos: munza/herdr-mods#79; ticket 20 | the request is answered |
@@ -71,7 +70,7 @@ Decided 2026-11-28 (research in `.scratch/herdr-backlog/research/community-setup
 | Tabs name themselves from the conversation title (Claude Code, Devin) | patch | `auto-tabs/` | upstream `tabs-tasks` names tabs |
 | `cmd+shift+t` reopens a closed tab; Devin resumes its session | patch | `reopen-tab` + `reopen/patch-plan.py` | **PR?** a Devin entry in `RESUME` |
 | `cmd+e` prefix menu with my commands and a Keep awake toggle | patch | `tmux-prefix/` | |
-| Bug/feature requests from the app (`cmd+e` then `b`) | mine | `mods/submit` | |
+| Bug/feature requests from the app (`cmd+e` then `b`), with images attached (button or drop; saved under gitignored `requests-assets/`; pasting is not possible: the text field is text-only, ticket 14) | mine | `mods/submit` | Herdr lets a mod read a pasted image |
 | All shortcuts window (`cmd+/`) | mine | `mods/keys-help` | |
 | Devin status and icon in Herdr | mine | `integrations/devin/` (OSC 7501 hooks) | Herdr reads Devin natively |
 | Alerts when an agent needs me or finishes | upstream | `desktop-notifications` (borrowed) | |
