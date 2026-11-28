@@ -32,7 +32,7 @@ Last reviewed against: herdr-chat 0.7.0 (fork `e0f6142`), agent-sidebar `88c609d
 | Tasks must not appear in the left sidebar | patch | `patch-sidebar.py` (hides terminals labelled `herdr.task`), ticket 04 | upstream or Shepherdr marks task sessions as not for the sidebar |
 | One title for a session on the tab and in the sidebar | falta | ticket 06 (the tab is `auto-tabs`, the sidebar is its own) | |
 | Optional name when starting an agent from the launcher | falta | ticket 07 | |
-| `cmd+w` on a Devin agent must not make it vanish from the sidebar | falta | ticket 16: cause found (closing a chat pane ends herdr-chat's host and `devin acp`; Claude only comes back through "Recently closed"); no fix yet | |
+| `cmd+w` on a chat (Claude, Devin) only closes the tab: the session keeps running, its row stays and a click brings it back; the row's x ends it (archives Devin); `cmd+shift+t` continues it (un-archives Devin) | patch | `chat-keepalive/` (ticket 16): a loader hook keeps herdr-chat's host alive, plus anchored edits to the chat mod, agent-sidebar and reopen-tab. Claude and the playground checked; Devin not run | upstream keeps the host alive when its pane leaves (a setting), and `terminal.park` is how it closes the tab |
 
 ## Chat (herdr-chat, my fork `devin-provider`)
 
@@ -44,7 +44,7 @@ Last reviewed against: herdr-chat 0.7.0 (fork `e0f6142`), agent-sidebar `88c609d
 | File paths in messages open in the file viewer; Devin's `<ref_file>` tags too | patch | `chat-links/` (tickets 08, 09) | upstream links files, or the viewer has an API |
 | Shepherdr's Tasks panel and Assistant work with herdr-chat's `chat` | patch | `chat-panel/`, `assistant/` (ticket 15) | never, while I use both |
 | Select text in a message and reply with it; accumulate replies, each with its own comment, sent numbered | patch | `chat-quote/` (tickets 11, 12; built on `TextView.on_selection_change`, not the clipboard of `d8b7aee`); not yet checked in the window | **PR?** upstream request |
-| A closed chat tab comes back as a chat | patch | `reopen/patch-chat.py` | never |
+| A closed chat tab comes back as a chat | patch | `reopen/patch-chat.py` (+ `chat-keepalive/patch-reopen.py`: un-archives Devin) | never |
 | Agents start as chats from the `+` of the tab bar | patch | `new-menu/` | |
 | "Assistant" in the `cmd+n` menu | falta | open request 2026-11-21 | |
 
