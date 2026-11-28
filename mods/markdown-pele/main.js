@@ -5,7 +5,7 @@
 // hash of source + colors). Read-only: it never writes the Markdown file.
 import { View, div, image } from "gpui-kit";
 import { v_flex, TextView } from "gpui-base";
-import { theme, props, appHome, readTextFile, writeTextFile, watchFolder } from "herdr";
+import { theme, props, appHome, readTextFile, writeTextFile, watchFolder, exec } from "herdr";
 import { mkdir } from "fs/promises";
 import { splitDocument, paletteFor, cacheKey, flattenSvg, svgSize, FONT } from "./doc.js";
 
@@ -48,6 +48,7 @@ export default class MarkdownPele extends View {
         this.loading = false;
         cx.notify();                                   // text and placeholders first, then one diagram at a time
         await mkdir(`${appHome()}/${CACHE_DIR}`, { recursive: true });
+        await exec("find", [`${appHome()}/${CACHE_DIR}`, "-name", "*.svg", "-mtime", "+30", "-delete"]).catch(() => {});   // the disk cache would grow forever
         for (const b of this.blocks) {
           if (b.type !== "diagram" || b.state !== "pending") continue;
           if (stale()) return;

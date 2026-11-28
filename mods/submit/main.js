@@ -66,8 +66,8 @@ export default class Submit extends View {
           await exec("mkdir", ["-p", dir]);
           const tag = stamp().replace(/[- :]/g, "").replace(/^(\d{8})(\d{4})$/, "$1-$2");
           for (const src of this.images) {
-            const name = `${tag}-${baseName(src).replace(/[^A-Za-z0-9._-]+/g, "-")}`;
-            const r = await exec("cp", ["-n", src, `${dir}/${name}`]);
+            const name = `${tag}-${this.images.indexOf(src) + 1}-${baseName(src).replace(/[^A-Za-z0-9._-]+/g, "-")}`;
+            const r = await exec("cp", [src, `${dir}/${name}`]);
             if (r?.code) throw new Error(`could not copy ${baseName(src)}: ${(r.stderr ?? "").trim()}`);
             links.push(`![](requests-assets/${name})`);
           }

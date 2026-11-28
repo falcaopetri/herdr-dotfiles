@@ -26,7 +26,8 @@ into this repo, or the next `install.sh` will overwrite or lose it (`mods/<name>
 |---|---|---|
 | `keys.json`, `programs.json`, `settings.json` | same names | **merged** with jq (`app * repo`): this repo wins per key, other keys survive |
 | `my-icons/` | `my-icons/` | copied |
-| `mods/keys-help/`, `mods/submit/` | `mods/<name>/` | my own mods, synced with `--delete` |
+| `mods/keys-help/`, `mods/submit/`, `mods/markdown-pele/` | `mods/<name>/` | my own mods, synced with `--delete` (`markdown-pele`'s `pele.js` and `.cache/` are kept) |
+| `pele.pin` | `mods/markdown-pele/pele.js` | npm tarball of [obsidianmd/pele](https://github.com/obsidianmd/pele) at a pinned version and SHA-256, fetched at install, never committed |
 | `sources.tsv` | `mods/<name>/` | other people's mods: fetched at install, pinned to a commit, never copied into this repo |
 | `shepherdr.pin` | `~/src/shepherdr` clone, installed with `--no-build --yes --keys keep` | pinned commit of [eliasstravik/shepherdr](https://github.com/eliasstravik/shepherdr) |
 | `integrations/devin/` | Devin's hooks config | Devin status in Herdr (OSC 7501) |
@@ -39,7 +40,7 @@ Do not edit, in the app home or here, anything that belongs to someone else:
 
 Exceptions, all anchored patches under `integrations/<name>/` that `install.sh` re-applies (the list and order are `integrations/apply-all.sh`; `docs/ux.md` says what each delivers and when it can go; each has its own `README.md` or docstring). Two were approved explicitly instead of a clone: `devin/chat/patch-chat.py` (Shepherdr's `chat` for Devin) and `reopen/patch-plan.py` (Devin in the `reopen-tab` mod's `RESUME` table). The rest apply only while herdr-chat is installed: herdr-chat's `chat` mod then stands in for Shepherdr's (`mods/chat.orig`): see the README. Don't hand-edit `mods/chat` otherwise; when a pin bump breaks a patch, fix the patch.
 
-Only my own files are committed. No custom layouts, no other mods for now (see README).
+Only my own files are committed. No custom layouts, no other mods besides the ones above (see README). `requests-assets/` (images attached in the submit dialog) is gitignored.
 
 ## Keys
 
