@@ -6,6 +6,8 @@ host runs on, so its row stays. Two edits to the borrowed mod's main.js:
    conversation), instead of the session-peek overlay or a bare terminal pane.
  - close(row) (the second click of the x): a Devin chat is archived by the session id the chat registry records
    (data/herdr-chat/chats/<chat>.json sessionFile), which is exact; no guess from the folder. A chat with no session yet (nothing to archive) is just closed.
+   Before the kill the host terminal is labelled as a closed tab (herdr.tab, a fresh id), because cmd+w took the real label away
+   (the park); reopen-tab lists a killed terminal only with herdr.tab and herdr.space, so without it cmd+shift+t could not undo the x.
 Needs patch-close.py applied first (install.sh runs them in that order). Idempotent; exact anchors, nothing changes if one is gone.
 Usage: patch-sidebar.py <app home>"""
 import sys, pathlib
@@ -41,7 +43,17 @@ C_NEW = '''    // chat-keepalive: a Devin chat names its session in the chat reg
     }
     if (row.inner || row.program?.key !== "devin" || !row.cwd) return finish();
 '''
-if s.count(O_OLD) != 1 or s.count(C_OLD) != 1 or "// Ends the session:" not in s:
+K_OLD = '      run("terminal.kill", { terminal: row.terminal ?? row.address });\n'
+K_NEW = '''      // chat-keepalive: a parked host has lost herdr.tab; give the kill a tab id so reopen-tab can list it (cmd+shift+t).
+      const kill = () => run("terminal.kill", { terminal: row.terminal ?? row.address });
+      const lost = this.chatHost(row) && !tab;
+      if (lost) {
+        const t = terminals().find(x => x.address === row.address);
+        const space = t?.labels?.["herdr.space"] ?? focused()?.space;
+        hc(["label", row.address, `herdr.tab=tbkeep${Date.now().toString(36)}`, ...(space ? [`herdr.space=${space}`] : [])]).then(kill, kill);
+      } else kill();
+'''
+if s.count(O_OLD) != 1 or s.count(C_OLD) != 1 or s.count(K_OLD) != 1 or "// Ends the session:" not in s:
     sys.exit("patch-sidebar.py: anchor not found in %s (patch-close.py first?); nothing changed (update the patch)" % f)
-f.write_text(s.replace(O_OLD, O_NEW).replace(C_OLD, C_NEW))
+f.write_text(s.replace(O_OLD, O_NEW).replace(C_OLD, C_NEW).replace(K_OLD, K_NEW))
 print("chat keepalive sidebar: a parked chat row reopens its chat; a Devin chat is archived by its session id")
