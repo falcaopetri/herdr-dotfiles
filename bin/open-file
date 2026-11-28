@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Opens a file in a new Herdr tab (file-editor: Markdown rendered, code highlighted).
+# Usage: bin/open-file <path>     (a relative path is made absolute first)
+set -euo pipefail
+f="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+[[ -f $f ]] || { echo "not a file: $f" >&2; exit 1; }
+herdr-app do tab.new "$(jq -cn --arg f "$f" '{mod:"file-editor",props:{file:$f}}')"

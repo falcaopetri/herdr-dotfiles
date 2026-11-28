@@ -67,7 +67,7 @@ truth for the API. In short:
 
 ## Requests
 
-`requests.md` (created by the `submit` mod, `cmd+e` then `b`) is my backlog for this repo: `- [ ] date · bug|feature · text`. When a space opens here, run `bin/open-requests` (each open entry with its continuation lines; a plain `grep` cuts them off), and tick them (`[x]`) once implemented.
+`requests.md` (created by the `submit` mod, `cmd+e` then `b`) is my backlog for this repo: `- [ ] date · bug|feature · text`. When a space opens here, run `bin/open-requests` (each open entry with its continuation lines; a plain `grep` cuts them off), and tick them (`[x]`) once implemented. To show me a file in the window, run `bin/open-file <path>` (chat paths are not clickable yet).
 
 Plate (the work-dashboard app): repo `~/Not synced/plate`; its data and its own `requests.md` live in `~/Not Synced/yasb/x/Plate/`. Plate's items go there, not here.
 

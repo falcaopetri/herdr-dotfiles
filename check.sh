@@ -8,9 +8,9 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_LIVE="${HERDR_APP_HOME:-$HOME/.config/herdr-app}"
-fail=0
+fail=0; FAILS=()
 step() { printf '\n== %s\n' "$1"; }
-bad() { echo "FAIL: $1"; fail=1; }
+bad() { echo "FAIL: $1"; fail=1; FAILS+=("$1"); }
 
 step "shell syntax"
 for f in install.sh upstream.sh check.sh integrations/*/*.sh; do bash -n "$HERE/$f" || bad "$f"; done
@@ -99,4 +99,4 @@ if [[ ${1:-} = --against-pins ]]; then
   done
 fi
 
-echo; [[ $fail = 0 ]] && echo "check: all good" || { echo "check: FAILED"; exit 1; }
+echo; [[ $fail = 0 ]] && echo "check: all good" || { echo "check: FAILED"; printf '  - %s\n' "${FAILS[@]}"; exit 1; }

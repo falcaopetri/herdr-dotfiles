@@ -15,3 +15,7 @@ Rules for an agent that implements a ticket from `.scratch/<feature>/issues/NN-s
 - **Removing a patch from the repo does not uninstall it.** The live `mods/chat` loses it at the next install, which reinstalls herdr-chat clean.
 - **Test messages**: a Markdown link to a path with spaces needs `<...>`: `[name](</a b/c.md>)`.
 - **Worktrees**: remove each one (`git worktree remove --force`, then `git branch -D`) once its work is merged; read the full path, since the repo's folder has a space.
+
+## Research tickets
+
+No worktree and no code: the agent appends to `.scratch/<feature>/research/` and comments on the tickets. A negative claim ("404", "does not exist", "not supported") goes into a ticket only after a second look by another route (the repo's API listing, `gh search repos`, the owner's other repos); a wrong one blocks real options. The dispatcher applies Status and Blocked-by changes and corrects any comment that proved wrong.
