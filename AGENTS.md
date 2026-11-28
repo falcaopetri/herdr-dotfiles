@@ -60,7 +60,7 @@ edit it). **Read it before writing a mod or layout**, along with `gpui-kit.d.ts`
 truth for the API. In short:
 - A mod is a folder with `mod.json` and `main.js` (gpui-kit: JS that describes GPUI elements; no DOM, no CSS, no Node).
 - Verify with `./check.sh` (every patch replayed on a temp copy, plus `herdr-app check` on my mods) and `herdr-app check <mod folder>`; never call a mod done without a passing check, and also try it in the app.
-  `herdr-app shot` saves a PNG of the window for UI work.
+  `bin/shot [out.png] [max_px] [h,w,y,x]` saves a shrunk (and optionally cropped) PNG of the window for UI work; `docs/mod-gotchas.md` lists what the guide leaves out (writing files, redraw after `await`, SVG in `image()`).
 - An invalid file keeps the last good version and writes `<name>.error` (`keys.error`, `layout.error`, `settings.error`,
   `programs.error`) in the app home. Look there after every edit.
 - `keys-help` is derived from Herdr's `help` mod (Apache-2.0); keep attribution when touching it.
@@ -90,7 +90,7 @@ purpose (see its comment).
   (`Add cmd+l: focus the on-screen Shepherdr chat input`).
 - Shepherdr's source is at `~/src/shepherdr` (docs in `docs/`, e.g. `settings.md`, `parity/dialogs.md`). Read it for how its
   parts behave, and don't edit it. It is a pinned clone.
-- Tools: `herdr-app` (the window: `status`, `check`, `shot`), `hc` (herdr-core: terminals and agents), `herdr-task`
+- Tools: `bin/peek-package <name@version>` (unpack an npm package in a fresh temp dir to read it, nothing installed), `bin/open-file`, `herdr-app` (the window: `status`, `check`, `shot`), `hc` (herdr-core: terminals and agents), `herdr-task`
   and `shepherdr doctor` (Shepherdr).
 
 ## Agent skills
@@ -101,7 +101,7 @@ Issues and specs are local markdown files under `.scratch/<feature>/`. See `docs
 
 ### Triage labels
 
-Default five-role vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), recorded as a `Status:` line. See `docs/agents/triage-labels.md`.
+Default five-role vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`), recorded as a `Status:` line. See `docs/agents/triage-labels.md`; how to triage here (API check, naming tickets): `docs/agents/triage-notes.md`.
 
 ### Domain docs
 

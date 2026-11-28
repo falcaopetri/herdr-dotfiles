@@ -18,6 +18,16 @@ for f in sorted((root / "issues").glob("[0-9][0-9]-*.md")):
     b = blocked.group(1).strip() if blocked else ""
     rows.append("| %s | %s | %s | %s |" % (title.group(1) if title else f.name[:2], title.group(2) if title else f.stem,
                                           status.group(1).strip() if status else "?", "" if b in ("none", "") else b))
+# A ticket that waits only on tickets already resolved or wontfix is not blocked any more.
+state = {r.split("|")[1].strip(): r.split("|")[3].strip() for r in rows}
+stale = []
+for r in rows:
+    num, _t, st, blk = [c.strip() for c in r.strip("|").split("|")]
+    ids = re.findall(r"\b\d{2}\b", blk)
+    if st not in ("resolved", "wontfix") and ids and all(state.get(i) in ("resolved", "wontfix") for i in ids):
+        stale.append("%s waits only on closed tickets (%s): drop the Blocked by line" % (num, blk))
+for msg in stale:
+    print("STALE:", msg, file=sys.stderr)
 table = "| # | Ticket | Status | Blocked by |\n|---|---|---|---|\n" + "\n".join(rows)
 block = "<!-- tickets:start -->\n" + table + "\n<!-- tickets:end -->"
 mp = root / "map.md"
@@ -27,6 +37,6 @@ if "<!-- tickets:start -->" in m:
 else:  # first run: replace the hand-written table
     new = re.sub(r"\| # \| Ticket \|.*?(?=\n\n)", lambda _: block, m, count=1, flags=re.S)
 if "--check" in sys.argv:
-    sys.exit(0 if new == m else 1)
+    sys.exit(0 if new == m and not stale else 1)
 mp.write_text(new)
 print("map.md: %d tickets" % len(rows))

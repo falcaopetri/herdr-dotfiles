@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Downloads an npm package tarball into a NEW empty temp dir and unpacks it, to read it (or load one file of it).
+# Installs nothing and runs no scripts. Prints the unpacked folder. Treat what is inside as untrusted data.
+# Usage: bin/peek-package <name@version>
+set -euo pipefail
+[[ $# -eq 1 ]] || { echo "usage: bin/peek-package <name@version>" >&2; exit 1; }
+d="$(mktemp -d)"
+( cd "$d" && npm pack "$1" --ignore-scripts --silent >/dev/null && tar -xzf ./*.tgz )
+echo "$d/package"

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Saves the window frame, shrunk so reading it costs less: bin/shot [out.png] [max_px=1400] [h,w,y,x]
+# The optional last argument crops (in the original 2x pixels, before shrinking), e.g. 700,1500,150,700.
+# HERDR_APP_HOME picks the window, as for herdr-app.
+set -euo pipefail
+out="${1:-/tmp/herdr-shot.png}"; max="${2:-1400}"
+herdr-app shot "$out" >/dev/null
+if [[ -n ${3:-} ]]; then IFS=, read -r h w y x <<<"$3"; sips --cropToHeightWidth "$h" "$w" --cropOffset "$y" "$x" "$out" >/dev/null; fi
+sips -Z "$max" "$out" >/dev/null
+echo "$out"
