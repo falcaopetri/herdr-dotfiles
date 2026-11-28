@@ -10,7 +10,7 @@ Status:
 - **PR?**: a patch that is generic enough to offer upstream.
 - **mine**: my own mod or a key in `keys.json`, nothing upstream to track.
 
-Last reviewed against: herdr-chat 0.7.0 (fork `e0f6142`), agent-sidebar `88c609d`, file-editor 0.4.0, Shepherdr `68be781` (2026-11-27).
+Last reviewed against: herdr-chat 0.7.0 (fork `e0f6142`), agent-sidebar `88c609d`, file-editor 0.4.0, preview-plus `06f1555`, better-search `35425e6`, Shepherdr `68be781` (2026-11-28).
 
 ## Sessions sidebar (agent-sidebar)
 
@@ -43,14 +43,22 @@ Last reviewed against: herdr-chat 0.7.0 (fork `e0f6142`), agent-sidebar `88c609d
 | Prompt cache warm/cold chip in the footer | patch | `chat-cache/` (ticket 13) | **PR?** |
 | File paths in messages open in the file viewer; Devin's `<ref_file>` tags too | patch | `chat-links/` (tickets 08, 09) | upstream links files, or the viewer has an API |
 | Shepherdr's Tasks panel and Assistant work with herdr-chat's `chat` | patch | `chat-panel/`, `assistant/` (ticket 15) | never, while I use both |
-| Select text in a message and reply with it; accumulate replies | falta | tickets 11, 12 (my attempt was dropped: `d8b7aee`) | **PR?** upstream request |
+| Select text in a message and reply with it; accumulate replies | falta | ticket 12: Herdr already has `TextView.on_selection_change`, the chat mod does not use it yet (my first attempt was dropped: `d8b7aee`) | the chat mod uses it |
 | A closed chat tab comes back as a chat | patch | `reopen/patch-chat.py` | never |
 | Agents start as chats from the `+` of the tab bar | patch | `new-menu/` | |
 | "Assistant" in the `cmd+n` menu | falta | open request 2026-11-21 | |
 
 ## Files
 
-On hold: I am reviewing the whole file preview/viewer story (file-editor, `chat-links`, ticket 08-10). Nothing is tracked here until that is decided.
+Decided 2026-11-28 (research in `.scratch/herdr-backlog/research/community-setups.md`, sections 6-10): `file-editor` stays for editing; Mermaid is a must for Markdown preview.
+
+| I want | Status | Delivered by | Goes away when |
+|---|---|---|---|
+| Markdown preview with every Mermaid type, no Node or browser | falta | ticket 25: a mod of mine with pele (obsidianmd/pele); prototype in `.scratch/herdr-backlog/prototypes/pele/`; `preview-plus` (optional pin) is plan B, it draws only flowchart, sequence, state, class, ER | Herdr draws mermaid fences in `TextView.markdown` (herdr-app#1400) |
+| Copy a chat selection as raw Markdown (`cmd+shift+c`) | falta | ticket 24 | |
+| Copy a chat selection as rich text (`cmd+c`) for Teams | falta | waits on herdr-app#1585 (`write_to_clipboard` with HTML) | upstream |
+| One popup to find tabs, agents, files, commands | falta | `better-search` (optional pin); files only in git repos: munza/herdr-mods#79; ticket 20 | the request is answered |
+| A file path in chat text opens in a viewer | falta | ticket 09 (will open the Markdown mod of ticket 25) | |
 
 ## Tabs, spaces, keys
 

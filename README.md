@@ -28,6 +28,8 @@ Then `shepherdr doctor`, and `ctrl+shift+l` to pick the Shepherdr layout.
 | `tmux-prefix` | prefix menu (`cmd+e`): tmux-style keys + my commands + a live Keep awake toggle (`caffeinate -dis -w <Herdr pid>`: quitting Herdr ends it; pid in `keep-awake.pid`); patched by `integrations/tmux-prefix/patch-bindings.py` (step 4e2, one anchored edit set, re-applied on install; runs `hc` to forward keys, `exec` for caffeinate) | [herdrdev/herdr-layout-examples](https://github.com/herdrdev/herdr-layout-examples) | none stated |
 | `reopen-tab` | reopen closed tabs (`cmd+shift+t`) | [mustafaTokmak/herdr-reopen-tab](https://github.com/mustafaTokmak/herdr-reopen-tab) | MIT |
 | `file-editor` | file tree and tabbed editor (syntax highlighting, Markdown/SVG preview); used by the `shepherdr-files` layout; elsewhere `herdr-app do pane.split --direction right --mod file-editor` | [werlang/herdr-file-editor](https://github.com/werlang/herdr-file-editor) | none stated |
+| `preview-plus` | **optional** (`./install.sh preview-plus`): edit and preview Markdown (with Mermaid: flowchart, sequence, state, class, ER; no Node or browser), JSON, CSV, images, PDF; to try instead of `file-editor` | [linziyanleo/herdr-mods](https://github.com/linziyanleo/herdr-mods/tree/main/preview-plus) | MIT (bundle includes elkjs, EPL-2.0) |
+| `better-search` | **optional** (`./install.sh better-search`, then bind a key in `keys.json`, e.g. `cmd-alt-p`; `cmd-p` is the Picker): one popup for tabs, agents, spaces, commands, PRs, issues and files (`/`, git repos only; asked upstream to work elsewhere: munza/herdr-mods#79); runs `git` and `hc`, no network | [munza/herdr-mods](https://github.com/munza/herdr-mods/tree/main/better-search) | Apache-2.0 |
 | `session-peek` | bar (name, status, Keep, ✕) over the chat-view preview of a session that has no pane; opened by the patched `agent-sidebar` | this repo; based on Herdr's `peek` | Apache-2.0 |
 | Agents in chat view | **disabled** (the loop made tabs flap); `integrations/auto-chat/patch-auto-chat.py` is kept but `install.sh` step 4g is commented out | `integrations/auto-chat/` | |
 | `agent-sidebar` | sessions sidebar for `shepherdr-files` (see below); patched by `integrations/agent-sidebar/patch-sidebar.py`, `patch-close.py` (the row's ✕ ends the session, see below) | [jeffarese/herdr-agents-sidebar](https://github.com/jeffarese/herdr-agents-sidebar) | MIT |
@@ -38,7 +40,7 @@ Then `shepherdr doctor`, and `ctrl+shift+l` to pick the Shepherdr layout.
 
 Shepherdr runs programs (`herdr-task`, `git`, `gh`, `hc`, ...), reads files outside its mod folders and reaches
 GitHub (and ElevenLabs, if you turn on voice). `reopen-tab` runs `hc` and `git` and keeps a ledger in `data/reopen-tab/`.
-`file-editor` reads and writes files (and runs `git`, plus `herdr-core exec` over SSH). `desktop-notifications` runs `terminal-notifier`/`osascript` and `herdr-app`; it reads no files and uses no network.
+`file-editor` reads and writes files (and runs `git`, plus `herdr-core exec` over SSH). `preview-plus` reads and writes files and keeps unsaved drafts in its own `localStorage`; it runs no programs. `desktop-notifications` runs `terminal-notifier`/`osascript` and `herdr-app`; it reads no files and uses no network.
 Not installed: Shepherdr's web app/service and voice (they need bun, and tailscale for the web app).
 Run `~/src/shepherdr/install.sh` without `--no-build` to add them.
 
