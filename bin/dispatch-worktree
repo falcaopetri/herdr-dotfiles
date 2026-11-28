@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Creates a worktree for a dispatched ticket, branched from the CURRENT HEAD of this checkout (an agent's own
+# worktree may start from an older commit and miss merged work). Prints the worktree path.
+# Usage: bin/dispatch-worktree <name>      e.g. bin/dispatch-worktree ticket-12
+set -euo pipefail
+name="${1:?usage: bin/dispatch-worktree <name>}"
+root="$(git -C "$(dirname "${BASH_SOURCE[0]}")/.." rev-parse --show-toplevel)"
+dir="$root/.claude/worktrees/$name"
+[[ -e "$dir" ]] && { echo "exists: $dir" >&2; exit 1; }
+git -C "$root" worktree add -q -b "worktree-$name" "$dir" HEAD
+echo "$dir"

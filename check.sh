@@ -32,6 +32,15 @@ tests=("$HERE"/integrations/*/*.test.js "$HERE"/mods/*/*.test.js)
 step "ticket map (.scratch)"
 [[ -d "$HERE/.scratch" ]] && { python3 -B "$HERE/bin/tickets-map" --check || bad "map.md out of date: run bin/tickets-map"; }
 
+step "docs name every mod, integration and pin"
+for d in "$HERE"/mods/*/ "$HERE"/integrations/*/; do
+  n="$(basename "$d")"; grep -q -- "$n" "$HERE/README.md" || bad "README.md does not mention ${d#$HERE/}"
+done
+for f in "$HERE"/*.pin; do
+  n="$(basename "$f")"
+  for doc in README.md AGENTS.md; do grep -q -- "$n" "$HERE/$doc" || bad "$doc does not mention $n"; done
+done
+
 step "my mods (herdr-app check)"
 for m in "$HERE"/mods/*/; do herdr-app check "$m" || bad "${m#$HERE/}"; done
 

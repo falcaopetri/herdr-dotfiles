@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# The disposable Herdr window of the playground skill, without dumping any process environment.
+# Usage: bin/playground open [name] | close [name] | status [name]     (name defaults to "test": ~/.config/herdr-app-<name>)
+# `open` copies the real home (no socket, no backups) and sets the appearance inverse to the main one.
+set -euo pipefail
+cmd="${1:?usage: bin/playground open|close|status [name]}"; name="${2:-test}"
+home="$HOME/.config/herdr-app-$name"
+pid() { ps eww -ax -o pid=,command= | awk -v h="HERDR_APP_HOME=$home" '$2 ~ /herdr-app$/ && index($0, h) {print $1}' | sed -n 1p; }
+case "$cmd" in
+  status) p="$(pid)"; if [[ -n "$p" ]]; then echo "running pid=$p home=$home"; else echo "stopped home=$home"; fi ;;
+  open)
+    [[ -n "$(pid)" ]] && { echo "already running: pid=$(pid) home=$home"; exit 0; }
+    rsync -a --delete --exclude 'herdr-app.sock' --exclude 'backup-*' "$HOME/.config/herdr-app/" "$home/"
+    if defaults read -g AppleInterfaceStyle >/dev/null 2>&1; then a=light t=paper; else a=dark t=graphite; fi
+    python3 -I - "$home/settings.json" "$a" "$t" <<'PY'
+import json, sys
+p, a, t = sys.argv[1:]
+d = json.load(open(p)); d["appearance"], d["theme"] = a, t
+json.dump(d, open(p, "w"), indent=2)
+PY
+    (HERDR_APP_HOME="$home" nohup herdr-app >/dev/null 2>&1 &)
+    sleep 5; echo "opened pid=$(pid) home=$home appearance=$a (every herdr-app/hc command needs HERDR_APP_HOME=$home)" ;;
+  close)
+    p="$(pid)"; [[ -z "$p" ]] && { echo "not running"; exit 0; }
+    kill "$p"; echo "closed pid=$p (home kept: rm -rf $home to forget it)" ;;
+  *) echo "unknown: $cmd" >&2; exit 2 ;;
+esac

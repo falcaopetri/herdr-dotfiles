@@ -91,7 +91,7 @@ purpose (see its comment).
   (`Add cmd+l: focus the on-screen Shepherdr chat input`).
 - Shepherdr's source is at `~/src/shepherdr` (docs in `docs/`, e.g. `settings.md`, `parity/dialogs.md`). Read it for how its
   parts behave, and don't edit it. It is a pinned clone.
-- Tools: `bin/peek-package <name@version>` (unpack an npm package in a fresh temp dir to read it, nothing installed), `bin/open-file`, `herdr-app` (the window: `status`, `check`, `shot`), `hc` (herdr-core: terminals and agents), `herdr-task`
+- Tools: `bin/dispatch-worktree <name>` (worktree from the current HEAD), `bin/playground open|close|status [name]` (disposable window), `bin/peek-package <name@version>` (unpack an npm package in a fresh temp dir to read it, nothing installed), `bin/open-file`, `herdr-app` (the window: `status`, `check`, `shot`), `hc` (herdr-core: terminals and agents), `herdr-task`
   and `shepherdr doctor` (Shepherdr).
 
 ## Agent skills

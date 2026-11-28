@@ -9,6 +9,8 @@ A second Herdr app with its own home, `~/.config/herdr-app-test`, started with `
 
 ## Open it
 
+`bin/playground open|close|status [name]` does steps 1 to 4 below and the close (home `~/.config/herdr-app-<name>`, default `test`); use it, and a name of your own when another agent may have a playground open. The steps stay as the reference. Never find the process with `ps eww … | grep`: it dumps every process's environment, tokens included.
+
 1. **Copy the real home** (skip if the user wants to keep what is already there):
    ```sh
    rsync -a --delete --exclude 'herdr-app.sock' --exclude 'backup-*' ~/.config/herdr-app/ ~/.config/herdr-app-test/
@@ -37,7 +39,7 @@ Every `herdr-app …` and `hc` command aimed at the playground needs `HERDR_APP_
 
 ## Close or reset it
 
-- Close: find the process with `ps eww -ax | grep -E 'herdr-app$|HERDR_APP_HOME=.*herdr-app-test'`, check the PID's `HERDR_APP_HOME` says `herdr-app-test`, then `kill <pid>`. Never `pkill herdr-app`: the main window is `Herdr.app`, a different process, but the check costs nothing.
+- Close: `bin/playground close [name]` (it checks the PID's `HERDR_APP_HOME`; never `pkill herdr-app`: the main window is `Herdr.app`, a different process).
 - Reset to the real setup: close it, then run step 1 again.
 - Forget it: close it, then `rm -rf ~/.config/herdr-app-test`.
 
