@@ -1,0 +1,38 @@
+# The herdr-chat fork
+
+herdr-chat is mine to change as a **fork** (`falcaopetri/herdr-chat`), not through patches. `herdr-chat.pin` names a commit of its branch `mine`; `install.sh` installs that commit. Patches in `integrations/` are for mods that are someone else's repo (agent-sidebar, reopen-tab, tabs-tasks, tmux-prefix) and for the glue between herdr-chat and Shepherdr (`chat-panel/`, `assistant/`).
+
+## Branches
+
+| Branch | What | Goes upstream |
+|---|---|---|
+| `feat/<topic>` | one change, branched from `upstream/main` (ChmaraX), with its tests | yes, as a PR |
+| `mine` | `upstream/main` + the merge of every `feat/*` + commits only I want (`mine: ...`) | never |
+
+A change belongs in a `feat/*` branch when ChmaraX could take it as it is: nothing of mine in it (no `file-editor`, no Shepherdr). Otherwise it is a `mine: ...` commit on `mine`. Open PRs: see the rows marked `fork` in `docs/ux.md`.
+
+## Where to work
+
+`~/src/herdr-chat-work`: a clone of the fork (remotes `origin` = fork, `upstream` = ChmaraX). Recreate it with `git clone https://github.com/falcaopetri/herdr-chat ~/src/herdr-chat-work && git -C ~/src/herdr-chat-work remote add upstream https://github.com/ChmaraX/herdr-chat && npm ci --prefix ~/src/herdr-chat-work`.
+- One worktree per topic: `git worktree add ../herdr-chat-<topic> -b feat/<topic> upstream/main`, and `ln -s ~/src/herdr-chat-work/node_modules node_modules` in it.
+- `~/src/herdr-chat` is `install.sh`'s clone, fetched at the pin. Leave it as it is.
+
+## Verify before every push
+
+`bin/fork-check [worktree]` (add `--quick` to skip `npm test`). It prints `FORK-CHECK OK` or `FORK-CHECK FAILED`; read that line, never a filtered tail of the steps.
+- `herdr-app check` runs on `chat` and `new-chat` only: `chat-agents` and `chat-menu` need files the installer generates.
+- Run one test file per `node --test` call: two Devin test files in one call hang their hosts.
+- macOS `sed -i` needs `-i ''`. Edit source text with a short Python script that asserts each anchor matches once.
+
+## Moving the pin
+
+1. `git fetch upstream`; rebase each `feat/*` on `upstream/main`; `bin/fork-check` each.
+2. Rebuild `mine`: reset it to the first `feat/*`, merge the others, cherry-pick the `mine: ...` commits; `bin/fork-check`.
+3. `git push --force-with-lease origin <the branches>`.
+4. Put the new `mine` commit in `herdr-chat.pin`; run `./check.sh --against-pins` (it replays the remaining patches on the new commit), fix what broke, update `docs/ux.md`; then the person runs `./install.sh`.
+
+A merged PR drops out of `mine` at step 2, and its `docs/ux.md` row becomes `upstream`.
+
+## Opening a PR
+
+Follow `docs/agents/upstream-prs.md`.

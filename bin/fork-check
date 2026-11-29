@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Checks a herdr-chat fork worktree before it is pushed: typecheck, `herdr-app check` of the mods the repo can check on their
+# own (chat, new-chat; chat-agents and chat-menu need files the installer generates), then the host suite.
+# Fails loud on the first step that does not pass, and ends with one line either way. Never filter its output.
+# Usage: bin/fork-check [worktree] [--quick]     (default: the current folder; --quick skips `npm test`, minutes)
+set -euo pipefail
+dir="$PWD"; quick=0
+for a in "$@"; do case "$a" in --quick) quick=1 ;; *) dir="$a" ;; esac; done
+cd "$dir"
+[[ -f herdr-app/mods/chat/mod.json && -f package.json ]] || { echo "fork-check: $dir is not a herdr-chat worktree" >&2; exit 2; }
+[[ -e node_modules ]] || { echo "fork-check: no node_modules in $dir (npm ci, or link another worktree's)" >&2; exit 2; }
+step() { echo "== $1"; }
+fail() { echo "FORK-CHECK FAILED: $1" >&2; exit 1; }
+
+step "typecheck"
+npx tsc --noEmit -p . || fail "tsc"
+
+for m in herdr-app/mods/chat/ herdr-app/mods/new-chat/; do
+  step "herdr-app check $m"
+  out=$(herdr-app check "$m" 2>&1) || { echo "$out" >&2; fail "herdr-app check $m"; }
+  grep -q "^check passed" <<<"$out" || { echo "$out" >&2; fail "herdr-app check $m printed no 'check passed'"; }
+done
+
+if [[ $quick = 0 ]]; then
+  step "npm test"
+  npm test 2>&1 | tee /tmp/fork-check-test.log | grep -E "^(✖|ℹ (pass|fail|skipped))" || true
+  grep -q "^ℹ fail 0" /tmp/fork-check-test.log || fail "npm test (see /tmp/fork-check-test.log)"
+fi
+echo "FORK-CHECK OK: $(git rev-parse --short HEAD) in $dir"

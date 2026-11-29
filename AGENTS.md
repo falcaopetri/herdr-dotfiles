@@ -30,6 +30,7 @@ into this repo, or the next `install.sh` will overwrite or lose it (`mods/<name>
 | `pele.pin` | `mods/markdown-pele/pele.js` | npm tarball of [obsidianmd/pele](https://github.com/obsidianmd/pele) at a pinned version and SHA-256, fetched at install, never committed |
 | `sources.tsv` | `mods/<name>/` | other people's mods: fetched at install, pinned to a commit, never copied into this repo |
 | `shepherdr.pin` | `~/src/shepherdr` clone, installed with `--no-build --yes --keys keep` | pinned commit of [eliasstravik/shepherdr](https://github.com/eliasstravik/shepherdr) |
+| `herdr-chat.pin` | `~/src/herdr-chat` clone, installed by its own `install.sh` | commit of the `mine` branch of my fork `falcaopetri/herdr-chat`: herdr-chat changes are fork commits, see `docs/agents/fork.md` |
 | `integrations/devin/` | Devin's hooks config | Devin status in Herdr (OSC 7501) |
 
 Do not edit, in the app home or here, anything that belongs to someone else:
@@ -38,7 +39,7 @@ Do not edit, in the app home or here, anything that belongs to someone else:
   name into `mods/` here.
 - Borrowed mods listed in `sources.tsv` (`reopen-tab`). Move the pin instead.
 
-Exceptions, all anchored patches under `integrations/<name>/` that `install.sh` re-applies (the list and order are `integrations/apply-all.sh`; `docs/ux.md` says what each delivers and when it can go; each has its own `README.md` or docstring). Two were approved explicitly instead of a clone: `devin/chat/patch-chat.py` (Shepherdr's `chat` for Devin) and `reopen/patch-plan.py` (Devin in the `reopen-tab` mod's `RESUME` table). The rest apply only while herdr-chat is installed: herdr-chat's `chat` mod then stands in for Shepherdr's (`mods/chat.orig`): see the README. Don't hand-edit `mods/chat` otherwise; when a pin bump breaks a patch, fix the patch.
+Exceptions, all anchored patches under `integrations/<name>/` (herdr-chat itself is my fork, not a patch target: `docs/agents/fork.md`) that `install.sh` re-applies (the list and order are `integrations/apply-all.sh`; `docs/ux.md` says what each delivers and when it can go; each has its own `README.md` or docstring). Two were approved explicitly instead of a clone: `devin/chat/patch-chat.py` (Shepherdr's `chat` for Devin) and `reopen/patch-plan.py` (Devin in the `reopen-tab` mod's `RESUME` table). The rest apply only while herdr-chat is installed: herdr-chat's `chat` mod then stands in for Shepherdr's (`mods/chat.orig`): see the README. Don't hand-edit `mods/chat` otherwise; when a pin bump breaks a patch, fix the patch.
 
 Only my own files are committed. No custom layouts, no other mods besides the ones above (see README). `requests-assets/` (images attached in the submit dialog) is gitignored.
 
@@ -75,13 +76,14 @@ Plate (the work-dashboard app): repo `~/Not synced/plate`; its data and its own 
 ## Pins and updates
 
 `./upstream.sh` (needs `gh`) reports which pins (`shepherdr.pin`, `herdr-chat.pin`, `sources.tsv`) have newer commits, with their titles.
-To move one: edit its commit, run `./check.sh --against-pins` (replays every patch on the mods as the pins have them, lists each
+To move one (herdr-chat first goes through the steps in `docs/agents/fork.md`): edit its commit, run `./check.sh --against-pins` (replays every patch on the mods as the pins have them, lists each
 one that broke), fix the patches, update `docs/ux.md`, then `./install.sh`. Read the upstream diff first: these mods run programs
 and read files on this machine (see the README's note on what Shepherdr and `reopen-tab` touch). `shepherdr.pin` is held on
 purpose (see its comment).
 
 ## Rules
 
+- Posts to other people's repos (issues, comments, PRs): `docs/agents/upstream-prs.md`.
 - Do not commit secrets, tokens or anything from `~/.config/herdr-app/data/`, the backups, or `*.error` files.
 - Do not delete `backup-*` folders in the app home without asking.
 - Match the existing style of `install.sh`: `set -euo pipefail`, idempotent, back up before replacing.
