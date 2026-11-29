@@ -3,3 +3,6 @@ if [[ $HERDR_CHAT = 1 ]] && [[ -f "$APP/mods/chat/rich.js" && -f "$APP/mods/chat
   backup mods/chat
   python3 -I "$(dirname "${BASH_SOURCE[0]}")/patch-quote.py" "$APP"
 fi
+if [[ $HERDR_CHAT = 1 ]] && [[ -f "$APP/mods/chat/quote.js" ]]; then
+  python3 -I "$(dirname "${BASH_SOURCE[0]}")/patch-copy-raw.py" "$APP"
+fi

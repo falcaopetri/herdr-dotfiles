@@ -4,6 +4,7 @@
     "cmd-shift-/": "mod.open:keys-help",
     "cmd-shift-t": "mod.open:reopen-tab",
     "cmd-l": "chat.focus",
+    "cmd-shift-c": "chat.copyraw",
     "cmd-e": "mod.open:tmux-prefix",
     "cmd-shift-e": "mod.open:devin-sessions",
     "cmd-shift-k": "session-peek.keep"

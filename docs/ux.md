@@ -23,6 +23,7 @@ Last reviewed against: herdr-chat 0.7.0 (fork `e0f6142`), agent-sidebar `88c609d
 | Opening a session whose agent sits in a terminal pane turns it into the chat view | patch | `patch-sidebar.py` | never: the chat view is herdr-chat, upstream knows nothing of it |
 | A session with no pane is previewed as a chat, with a Keep button | patch | `patch-sidebar.py` + `mods/session-peek` | same |
 | `agent-sidebar.close` (`cmd+w`) parks the session without ending it | patch | `patch-sidebar.py` | |
+| A scriptable ✕: `herdr-app do agent-sidebar.end[<n>]` ends a session like the row's ✕ | patch | `agent-sidebar/patch-close.py`, ticket 26 | not yet run on a live Devin/parked chat |
 | The row's ✕ (two clicks) ends the session on purpose, archives a Devin one, closes its tab | patch | `agent-sidebar/patch-close.py`, ticket 03 | checked 2026-11-27: upstream's ✕ is only `pane.close` (or `terminal.kill` with no pane), so the agent keeps running behind a closed chat and Devin is never archived. Still needed |
 | `cmd+n` launcher: `option+1..9` starts the Nth program | patch | `patch-launcher-keys.py`, ticket 02 | **PR?** upstream matches `e.key`, which is `¡` with Option held on a Mac: a real bug there |
 | Launcher starts agents as herdr-chat chats | patch | `patch-launcher.py` | never (herdr-chat-specific) |

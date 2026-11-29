@@ -5,14 +5,17 @@ the live session that holds the row's folder, newest first, by session_locks), t
 when the session is alone in the tab; otherwise just its pane), and the row goes. If devin-archive fails nothing is closed; a Devin
 session with nothing to archive (no message yet) is just closed. Claude Code and the rest have nothing to archive. cmd+w is unchanged
 (it parks). Replaces the old hover Archive button.
+Also the command agent-sidebar.end (herdr-app do; no key): ends the session of the focused row, or of the nth listed row
+(agent-sidebar.end3 / end.3 / end:3), by calling the same close(row) the second click calls, with no confirmation step.
 Re-applied by install.sh; idempotent; exact anchor, and it changes nothing if it is gone (fix it after a pin bump).
 Usage: patch-close.py <app home>"""
 import sys, pathlib
 
 f = pathlib.Path(sys.argv[1]) / "mods/agent-sidebar/main.js"
 s = f.read_text()
-if "// Ends the session:" in s:
+if "endSession(n)" in s:
     print("agent-sidebar: Close already ends sessions"); sys.exit(0)
+had_close = "// Ends the session:" in s   # applied by an earlier version of this patch: add only the command
 
 OLD = '''  close(row) {
     const action = closeAction(row);
@@ -41,7 +44,22 @@ NEW = r'''  // Ends the session: Devin is archived first, then the process is ki
     exec("sh", ["-c", script, "sh", row.cwd]).then(r => { if (r.code === 0) finish(); else console.log(`archive: ${r.stderr}`); });
   }
 '''
-if s.count(OLD) != 1:
-    sys.exit("patch-close.py: anchor not found in %s; nothing changed (update the patch)" % f)
-f.write_text(s.replace(OLD, NEW))
-print("agent-sidebar: Close ends the session (Devin: archived first)")
+CMD_OLD = '        else if (command === "preview") setShared("session-peek.off", !shared("session-peek.off"));\n'
+CMD_NEW = CMD_OLD + (
+    '        else if (/^end[.:]?\\d*$/.test(command)) this.endSession(command.replace(/\\D/g, ""));\n')
+END_OLD = "  // Ends the session:"
+END_NEW = r'''  // The command agent-sidebar.end[<n>]: the same close() the second click of the x calls, on the nth listed row or the focused one.
+  endSession(n) {
+    const rows = this.visible.filter(r => !r.inner);
+    const f = focused();
+    const row = n ? rows[Number(n) - 1] : rows.find(r => f?.pane && r.pane === f.pane);
+    if (row) this.close(row); else console.log(`agent-sidebar.end: no session ${n || "in focus"}`);
+  }
+
+  // Ends the session:'''
+if (not had_close and s.count(OLD) != 1) or s.count(CMD_OLD) != 1:
+    sys.exit("patch-close.py: anchor not found in %s (patch-sidebar.py first?); nothing changed (update the patch)" % f)
+if not had_close:
+    s = s.replace(OLD, NEW)
+f.write_text(s.replace(CMD_OLD, CMD_NEW).replace(END_OLD, END_NEW, 1))
+print("agent-sidebar: Close ends the session (Devin: archived first); agent-sidebar.end[<n>] runs it")
