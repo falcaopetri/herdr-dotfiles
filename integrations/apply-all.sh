@@ -43,7 +43,7 @@ if [[ $HERDR_CHAT = 1 && -f "$APP/mods/chat/main.js" ]]; then
   patch assistant/patch-assistant.py
 fi
 
-# 4e5. herdr-chat patches that carry their own integrations/<name>/apply.sh (chat-cache, chat-links, chat-panel, ...):
+# 4e5. herdr-chat patches that carry their own integrations/<name>/apply.sh (chat-panel, ...):
 #      sourced in name order; each checks its own conditions. A new patch of this kind needs no edit here.
 for apply in "$HERE"/integrations/*/apply.sh; do
   [[ -f "$apply" ]] || continue
@@ -57,7 +57,7 @@ if [[ -f "$APP/mods/agent-sidebar/main.js" ]]; then
   patch agent-sidebar/patch-sidebar.py
   # The row's second-click Close ends the session (Devin: archived first) and closes its tab.
   patch agent-sidebar/patch-close.py
-  # herdr-chat's hosts outlive their pane (chat-keepalive/apply.sh): a parked chat's row reopens its chat; a Devin chat is archived by id.
+  # herdr-chat's hosts outlive their pane (the `mine` branch of the herdr-chat fork): a parked chat's row reopens its chat; a Devin chat is archived by id.
   [[ $HERDR_CHAT = 1 ]] && patch chat-keepalive/patch-sidebar.py
   # option+1..9 in the launcher starts the Nth program (matches the keystroke, not the typed character).
   [[ -f "$APP/mods/agent-sidebar/launcher.js" ]] &&

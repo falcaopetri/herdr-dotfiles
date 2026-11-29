@@ -59,7 +59,7 @@ Shepherdr's `layout:shepherdr` keys plus mine are copied to `layout:shepherdr-fi
 | `cmd+e` | prefix menu (`tmux-prefix`, borrowed and patched): tmux-style tab/pane/space keys plus mine (`a` Keep awake, live ON/off, `b` submit, `e` Devin sessions, `s` keep, `r` reopen, `i` chat input, `/` shortcuts); `?` lists all |
 | `cmd+shift+e` | Devin sessions: list, archive or restore with Enter (`devin-sessions`, uses `devin-archive`) |
 | `cmd+l` | focus the input box of the Shepherdr chat on screen (`chat.focus`) |
-| `cmd+shift+c` | with text selected in a chat message: copy its Markdown source as plain text (`chat.copyraw`, `integrations/chat-quote/patch-copy-raw.py`); no selection, nothing copied; `cmd+c` is unchanged |
+| `cmd+shift+c` | with text selected in a chat message: copy its Markdown source as plain text (`chat.copyraw`, a commit of my herdr-chat fork's `mine` branch); no selection, nothing copied; `cmd+c` is unchanged |
 | `cmd+1..9` | open the Nth session as the sidebar lists it now (`agent-sidebar.N`), each row shows its ⌘N, in `shepherdr-files` only; replaces `cmd+1..9` = tabs there (the order follows the list, so it moves with status) |
 | `cmd+n` | new session: the sidebar's launcher (`agent-sidebar.new`), in `shepherdr-files` |
 | `cmd+shift+k` | Keep the session being previewed in chat view: gives it a pane (`session-peek.keep`) |
@@ -75,7 +75,7 @@ Shepherdr merges its own keys (`ctrl+k` jump, `ctrl+shift+?`, `alt+1..9`, ...) a
 `install.sh` (step 2b) sets `telemetry: false` in the app's `settings.json` (no anonymous usage data) and `everywhere.agents.feedback: false` in `~/.config/shepherdr/settings.json` (agents never offer to file Shepherdr problems as GitHub issues). Ideas and bugs go to `requests.md` through the `submit` mod and stay on this machine.
 
 
-More herdr-chat patches live in `integrations/<name>/`, each with its own `README.md` and an `apply.sh` that `install.sh` sources in name order (step 4e5): `chat-links` (file links open in the file viewer), `chat-quote` (select text in a message, Reply, send it quoted), `chat-panel` (the Tasks panel). `./check.sh` validates them all.
+More herdr-chat patches live in `integrations/<name>/`, each with its own `README.md` and an `apply.sh` that `install.sh` sources in name order (step 4e5): `chat-panel` (the Tasks panel). File links, quote replies, copy raw, the cache chip, cmd+w keeping a chat alive and Devin are no longer patches: they are commits of my herdr-chat fork's `mine` branch (`herdr-chat.pin`). `./check.sh` validates them all.
 
 With herdr-chat installed, `install.sh` also copies Shepherdr's `session-note.sh` (from `mods/chat.orig`) into herdr-chat's `mods/chat`, because the SessionStart hook in Claude's and Codex's config still points there.
 
