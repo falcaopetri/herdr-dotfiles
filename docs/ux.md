@@ -7,10 +7,11 @@ Status:
 - **upstream**: the mod does it by itself, no patch of mine.
 - **patch**: delivered by a patch here; the last column says which, and when it can go.
 - **falta**: not there yet; points to a ticket in `.scratch/herdr-backlog/issues/`.
+- **fork**: a branch of my herdr-chat fork (`mine` merges them); topic branches are also offered upstream as PRs.
 - **PR?**: a patch that is generic enough to offer upstream.
 - **mine**: my own mod or a key in `keys.json`, nothing upstream to track.
 
-Last reviewed against: herdr-chat 0.7.0 (fork `e0f6142`), agent-sidebar `88c609d`, file-editor 0.4.0, preview-plus `06f1555`, better-search `35425e6`, Shepherdr `68be781` (2026-11-28), pele 1.13.0 (`pele.pin`).
+Last reviewed against: herdr-chat 0.7.0+ (fork branch `mine` at `edfd7df`, on ChmaraX `4d30aaf`), agent-sidebar `88c609d`, file-editor 0.4.0, preview-plus `06f1555`, better-search `35425e6`, Shepherdr `68be781` (2026-11-28), pele 1.13.0 (`pele.pin`).
 
 ## Sessions sidebar (agent-sidebar)
 
@@ -35,13 +36,13 @@ Last reviewed against: herdr-chat 0.7.0 (fork `e0f6142`), agent-sidebar `88c609d
 | Optional name when starting an agent from the launcher | falta | ticket 07 | |
 | `cmd+w` on a chat (Claude, Devin) only closes the tab: the session keeps running, its row stays and a click brings it back; the row's x ends it (archives Devin); `cmd+shift+t` continues it (un-archives Devin) | patch | `chat-keepalive/` (ticket 16): a loader hook keeps herdr-chat's host alive, plus anchored edits to the chat mod, agent-sidebar and reopen-tab. Claude and the playground checked; Devin not run | upstream keeps the host alive when its pane leaves (a setting), and `terminal.park` is how it closes the tab |
 
-## Chat (herdr-chat, my fork `devin-provider`)
+## Chat (herdr-chat, my fork, branch `mine`)
 
 | I want | Status | Delivered by | Goes away when |
 |---|---|---|---|
-| Devin as a chat provider | patch | the fork's one commit (`feat(devin)`), rebased on every bump | **PR?** if ChmaraX wants a provider per ACP agent: it already has Antigravity |
+| Devin as a chat provider (its `<ref_file>` tags drawn as links) | fork | branch `feat/devin-provider` of the fork, merged into `mine`; PR to ChmaraX not opened yet | upstream merges it (it already took Antigravity's the same way) |
 | The chat scrolls evenly at any zoom | upstream | #42 (0.6.0); my `chat-scroll` patch was dropped 2026-11-27; checked at another zoom, ok | |
-| Prompt cache warm/cold chip in the footer | patch | `chat-cache/` (ticket 13) | **PR?** |
+| Prompt cache warm/cold chip in the footer | fork | branch `feat/cache-chip` of the fork, merged into `mine` (ticket 13); Devin's 5 min is a commit only in `mine` | upstream merges the PR (then the branch vanishes at the next rebase) |
 | File paths in messages open in the file viewer; Devin's `<ref_file>` tags too | patch | `chat-links/` (tickets 08, 09) | upstream links files, or the viewer has an API |
 | Shepherdr's Tasks panel and Assistant work with herdr-chat's `chat` | patch | `chat-panel/`, `assistant/` (ticket 15) | never, while I use both |
 | Select text in a message and reply with it; accumulate replies, each with its own comment, sent numbered | patch | `chat-quote/` (tickets 11, 12; built on `TextView.on_selection_change`, not the clipboard of `d8b7aee`); not yet checked in the window | **PR?** upstream request |

@@ -17,13 +17,13 @@ else echo "new  shepherdr: https://github.com/$srepo/compare/${ssha:0:7}...${hea
 
 # herdr-chat is my fork: report the fork's branch, and what upstream (ChmaraX) has that the fork lacks.
 read -r crepo csha < <(grep -v '^#' "$D/herdr-chat.pin")
-head=$(gh api "repos/$crepo/commits/devin-provider" -q .sha 2>/dev/null) || head=
+head=$(gh api "repos/$crepo/commits/mine" -q .sha 2>/dev/null) || head=
 if [[ -z $head ]]; then echo "?  herdr-chat: $crepo unreachable"
 elif [[ $head == "$csha" ]]; then echo "=  herdr-chat"
 else echo "new  herdr-chat: https://github.com/$crepo/compare/${csha:0:7}...${head:0:7}"; fi
-behind=$(gh api "repos/$crepo/compare/devin-provider...ChmaraX:main" -q .ahead_by 2>/dev/null || echo "?")
-[[ $behind == 0 ]] || echo "new  herdr-chat upstream: ChmaraX/main is $behind commit(s) ahead of the fork's devin-provider"
-[[ $behind == 0 || $behind == "?" ]] || gh api "repos/$crepo/compare/devin-provider...ChmaraX:main" -q '.commits[-15:][] | "       " + .sha[0:7] + " " + (.commit.message | split("\n")[0])' 2>/dev/null || true
+behind=$(gh api "repos/$crepo/compare/mine...ChmaraX:main" -q .ahead_by 2>/dev/null || echo "?")
+[[ $behind == 0 ]] || echo "new  herdr-chat upstream: ChmaraX/main is $behind commit(s) ahead of the fork's mine"
+[[ $behind == 0 || $behind == "?" ]] || gh api "repos/$crepo/compare/mine...ChmaraX:main" -q '.commits[-15:][] | "       " + .sha[0:7] + " " + (.commit.message | split("\n")[0])' 2>/dev/null || true
 
 while IFS=$'\t' read -r mod repo subpath sha _license _mode; do
   [[ -z $mod || $mod == \#* ]] && continue
