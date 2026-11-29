@@ -32,7 +32,8 @@ Last reviewed against: herdr-chat 0.7.0+ (fork branch `mine` at `e171fe6`, on Ch
 | The space name shown beside a session in status grouping | falta | dropped: `patch-space-name.py` did not survive the layout change; "group by space" covers most of it | decide if I miss it |
 | Rename a session in place | upstream | the mod (F2, row action) | |
 | Tasks must not appear in the left sidebar | patch | `patch-sidebar.py` (hides terminals labelled `herdr.task`), ticket 04 | upstream or Shepherdr marks task sessions as not for the sidebar |
-| One title for a session on the tab and in the sidebar | falta | ticket 06 (the tab is `auto-tabs`, the sidebar is its own) | |
+| One title for a session on the tab and in the sidebar | patch | `session-goal/` (`goal.js` `resolveTitle`; tickets 06 and 19, ADR 0001) | never (Herdr has no goal) |
+| Every session starts with a goal that becomes its title | patch | `session-goal/` (launcher Goal step, "sem goal" marker, `cmd+shift+g`); Plate entry point and click-to-edit on the tab stay `falta` | never |
 | Optional name when starting an agent from the launcher | falta | ticket 07 | |
 | `cmd+w` on a chat (Claude, Devin) only closes the tab: the session keeps running, its row stays and a click brings it back; the row's x ends it (archives Devin); `cmd+shift+t` continues it (un-archives Devin) | fork + patch | a commit of `mine` (the host parks instead of exiting, `host/panewatch.ts`; `main.js`), plus `chat-keepalive/patch-sidebar.py` and `patch-reopen.py` for agent-sidebar and reopen-tab (ticket 16). Verified with the old loader hook; the commit itself is not yet run in the window | upstream keeps the host alive when its pane leaves (a setting), and `terminal.park` is how it closes the tab |
 
@@ -70,6 +71,7 @@ Decided 2026-11-28 (research in `.scratch/herdr-backlog/research/community-setup
 | I want | Status | Delivered by | Goes away when |
 |---|---|---|---|
 | Tabs name themselves from the conversation title (Claude Code, Devin) | patch | `auto-tabs/` | upstream `tabs-tasks` names tabs |
+| A tab named after the session goal | patch | `session-goal/patch-tabs.py` (needs the `auto-tabs` patch first) | upstream `tabs-tasks` names tabs |
 | `cmd+shift+t` reopens a closed tab; Devin resumes its session | patch | `reopen-tab` + `reopen/patch-plan.py` | **PR?** a Devin entry in `RESUME` |
 | `cmd+e` prefix menu with my commands and a Keep awake toggle | patch | `tmux-prefix/` | |
 | Bug/feature requests from the app (`cmd+e` then `b`), with images attached (button or drop; saved under gitignored `requests-assets/`; pasting is not possible: the text field is text-only, ticket 14) | mine | `mods/submit` | Herdr lets a mod read a pasted image |

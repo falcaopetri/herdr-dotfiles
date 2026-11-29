@@ -20,7 +20,8 @@
     "cmd-7": "agent-sidebar.7",
     "cmd-8": "agent-sidebar.8",
     "cmd-9": "agent-sidebar.9",
-    "cmd-w": "agent-sidebar.close"
+    "cmd-w": "agent-sidebar.close",
+    "cmd-shift-g": "agent-sidebar.goal"
   },
   "mod:agent-sidebar": {
     "alt-1": "terminal",
