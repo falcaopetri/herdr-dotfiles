@@ -6,7 +6,8 @@ whose one pane is a file viewer has none, so closing it left nothing and cmd+shi
  - reopen-tab: reads the records beside the terminals, so the newest close wins whichever kind it is; a tab, a split pane or a
    whole space comes back with the viewer on the same file.
 Limits: reopen-tab's agent interface (agent.mjs) reads terminals only, so it neither lists these tabs nor counts them as next;
-a file tab not shown since the mod was first patched has no note of its tab and is not kept.
+a file tab not shown since the mod was first patched has no note of its tab and is not kept. Two tabs on one file share that
+note (same mod and props): after a reload, closing the one not shown again may keep nothing.
 Re-applied by install.sh after patch-chat.py (both shapes of reopen-tab work); idempotent; exact anchors, and a mod whose
 anchor is gone makes it change nothing at all (fix it after a pin bump).
 Usage: patch-files.py <app home>"""
