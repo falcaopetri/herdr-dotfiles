@@ -11,7 +11,7 @@ Status:
 - **PR?**: a patch that is generic enough to offer upstream.
 - **mine**: my own mod or a key in `keys.json`, nothing upstream to track.
 
-Last reviewed against: herdr-chat 0.7.0+ (fork branch `mine` at `69fb267`, on ChmaraX `c9dda7d`), agent-sidebar `88c609d`, file-editor 0.4.0, preview-plus `06f1555`, better-search `35425e6`, Shepherdr `68be781` (2026-11-28), pele 1.13.0 (`pele.pin`).
+Last reviewed against: herdr-chat 0.7.0+ (fork branch `mine` at `9fc1d21`, on ChmaraX `c9dda7d`), agent-sidebar `88c609d`, file-editor 0.4.0, preview-plus `06f1555`, better-search `35425e6`, Shepherdr `68be781` (2026-11-28), pele 1.13.0 (`pele.pin`).
 
 ## Sessions sidebar (agent-sidebar)
 
@@ -36,6 +36,7 @@ Last reviewed against: herdr-chat 0.7.0+ (fork branch `mine` at `69fb267`, on Ch
 | Every session starts with a goal that becomes its title | patch | `session-goal/` (launcher Goal step, "sem goal" marker, `cmd+shift+g`); Plate entry point and click-to-edit on the tab stay `falta` | never |
 | Optional name when starting an agent from the launcher | falta | ticket 07 | |
 | `cmd+w` on a chat (Claude, Devin) only closes the tab: the session keeps running, its row stays and a click brings it back; the row's x ends it (archives Devin); `cmd+shift+t` continues it (un-archives Devin) | fork + patch | a commit of `mine` (the host parks instead of exiting, `host/panewatch.ts`; `main.js`), plus `chat-keepalive/patch-sidebar.py` and `patch-reopen.py` for agent-sidebar and reopen-tab (ticket 16). Verified with the old loader hook; the commit itself is not yet run in the window | upstream keeps the host alive when its pane leaves (a setting), and `terminal.park` is how it closes the tab; asked upstream: ChmaraX/herdr-chat#82 |
+| `cmd+w` keeps the session's row in the sidebar, with no blink of a few seconds | patch | `agent-sidebar/patch-putaway.py` + `put-away.js` (after `patch-sidebar.py`) | upstream does not hold back a session that was just parked |
 
 ## Chat (herdr-chat, my fork, branch `mine`)
 
@@ -43,9 +44,15 @@ Last reviewed against: herdr-chat 0.7.0+ (fork branch `mine` at `69fb267`, on Ch
 |---|---|---|---|
 | Devin as a chat provider (its `<ref_file>` tags drawn as links) | fork | branch `feat/devin-provider` of the fork, merged into `mine`; PR ChmaraX/herdr-chat#80 | upstream merges it (it already took Antigravity's the same way) |
 | The chat scrolls evenly at any zoom | upstream | #42 (0.6.0); my `chat-scroll` patch was dropped 2026-11-27; checked at another zoom, ok | |
-| Prompt cache warm/cold chip in the footer | fork | branch `feat/cache-chip` of the fork, merged into `mine` (ticket 13), draft PR ChmaraX/herdr-chat#81; Devin's 5 min is a commit only in `mine` | upstream merges the PR (then the branch vanishes at the next rebase) |
+| Prompt cache warm/cold chip in the footer | fork | branch `feat/cache-chip` of the fork, merged into `mine` (ticket 13), draft PR ChmaraX/herdr-chat#81; Devin's 5 min is a commit only in `mine`. The countdown starts at the last request: tool time is not added, thinking before the reply counts; not yet checked with a real Devin | upstream merges the PR (then the branch vanishes at the next rebase) |
 | A long message from an extension (a subagent's hand-back) folds into a card, and scrolls without flicker when open | fork | branch `feat/long-user-text`, cherry-picked into `mine`; draft PR ChmaraX/herdr-chat#90 | upstream merges the PR |
 | A card that grows with its top off screen ("Show all") grows downward | fork | branch `feat/grow-down`, cherry-picked into `mine`; draft PR ChmaraX/herdr-chat#91 | upstream merges the PR |
+| A file path in chat bubbles (user, skill, report) opens in a viewer | fork | branch `feat/file-links`, cherry-picked into `mine` (ticket 09); not yet checked in the window | upstream links files |
+| Attach a file to the composer (images as chips, other files as `@path`) | fork | branch `feat/attach-file`, cherry-picked into `mine`; not yet checked in the window; the `@` menu still inserts unquoted paths with spaces | upstream has an attach button |
+| Fold a long report at its foot, without the view jumping | fork | branch `feat/report-fold` + `fix/fold-foot-scroll` (a `mine` commit), cherry-picked into `mine`; not yet checked in the window | upstream folds at the foot |
+| `/chat-debug` turns the chat's debug dump on, with a `debug` badge | fork | branch `feat/debug-toggle`, cherry-picked into `mine`; not yet checked in the window | upstream has a debug toggle |
+| The model picker lists the models I pick most often first | fork | branch `feat/model-usage`, cherry-picked into `mine`; not yet checked in the window | upstream sorts them |
+| The end of a compaction shows as a new row; the bottom pill says "New messages" when something arrived while scrolled up | fork | branch `feat/new-below-compact-end`, cherry-picked into `mine`; not yet checked in the window | upstream does both |
 | File paths in messages open in the file viewer; Devin's `<ref_file>` tags too | fork | a commit of `mine` (the tags: `feat/devin-provider`) (tickets 08, 09) | upstream links files, or the viewer has an API |
 | Shepherdr's Tasks panel and Assistant work with herdr-chat's `chat` | patch | `chat-panel/`, `assistant/` (ticket 15) | never, while I use both |
 | Select text in a message and reply with it; accumulate replies, each with its own comment, sent numbered | fork | a commit of `mine` (tickets 11, 12; built on `TextView.on_selection_change`, not the clipboard of `d8b7aee`); not yet checked in the window | **PR?** upstream request |
@@ -62,7 +69,6 @@ Decided 2026-11-28 (research in `.scratch/herdr-backlog/research/community-setup
 | Copy a chat selection as raw Markdown (`cmd+shift+c`) | falta | ticket 24 | |
 | Copy a chat selection as rich text (`cmd+c`) for Teams | falta | waits on herdr-app#1585 (`write_to_clipboard` with HTML) | upstream |
 | One popup to find tabs, agents, files, commands | falta | `better-search` (optional pin); files only in git repos: munza/herdr-mods#79; ticket 20 | the request is answered |
-| A file path in chat text opens in a viewer | falta | ticket 09 (will open the Markdown mod of ticket 25) | |
 
 | I want | Status | Delivered by | Goes away when |
 |---|---|---|---|
@@ -72,6 +78,7 @@ Decided 2026-11-28 (research in `.scratch/herdr-backlog/research/community-setup
 
 | I want | Status | Delivered by | Goes away when |
 |---|---|---|---|
+| `cmd+shift+t` also reopens a closed file tab (`file-editor`, `markdown-pele`), a file split beside a terminal, or a space that only had files | patch + mine | `reopen/patch-files.py` + `closed-tabs.js`, `mods/markdown-pele` | **PR?** reopen-tab records mod tabs by itself |
 | Tabs name themselves from the conversation title (Claude Code, Devin) | patch | `auto-tabs/` | upstream `tabs-tasks` names tabs |
 | A tab named after the session goal | patch | `session-goal/patch-tabs.py` (needs the `auto-tabs` patch first) | upstream `tabs-tasks` names tabs |
 | `cmd+shift+t` reopens a closed tab; Devin resumes its session | patch | `reopen-tab` + `reopen/patch-plan.py` | **PR?** a Devin entry in `RESUME` |
