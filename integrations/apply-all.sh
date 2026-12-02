@@ -30,6 +30,9 @@ if [[ -f "$APP/mods/reopen-tab/plan.js" ]]; then
   patch reopen/patch-plan.py
   # With herdr-chat installed, a closed chat tab comes back as a chat (not as its host's terminal).
   [[ -f "$APP/mods/new-chat/mod.json" ]] && { patch reopen/patch-chat.py; patch chat-keepalive/patch-reopen.py; }
+  # A closed file tab (file-editor, markdown-pele) comes back too, not just tabs with a terminal.
+  [[ -d "$APP/mods/file-editor" ]] && backup mods/file-editor
+  patch reopen/patch-files.py
 fi
 
 # 4e2. tmux-prefix (borrowed example): my commands and the live Keep awake toggle in its list, prefix shown as cmd+e.
@@ -55,6 +58,8 @@ done
 if [[ -f "$APP/mods/agent-sidebar/main.js" ]]; then
   backup mods/agent-sidebar
   patch agent-sidebar/patch-sidebar.py
+  # cmd+w puts a session away without its row blinking out of the list.
+  patch agent-sidebar/patch-putaway.py
   # The row's second-click Close ends the session (Devin: archived first) and closes its tab.
   patch agent-sidebar/patch-close.py
   # herdr-chat's hosts outlive their pane (the `mine` branch of the herdr-chat fork): a parked chat's row reopens its chat; a Devin chat is archived by id.

@@ -5,9 +5,10 @@
 // hash of source + colors). Read-only: it never writes the Markdown file.
 import { View, div, image } from "gpui-kit";
 import { v_flex, TextView } from "gpui-base";
-import { theme, props, appHome, readTextFile, writeTextFile, watchFolder, exec } from "herdr";
+import { theme, props, appHome, readTextFile, writeTextFile, watchFolder, exec, spaces, panes, shared, setShared } from "herdr";
 import { mkdir } from "fs/promises";
 import { splitDocument, paletteFor, cacheKey, flattenSvg, svgSize, FONT } from "./doc.js";
+import { KEY, seeTab, closeRecord } from "./closed-tabs.js";
 
 const CACHE_DIR = "mods/markdown-pele/.cache";   // relative to the app home, as image() wants
 const MAX_SOURCE = 60000;                        // characters of one diagram
@@ -19,13 +20,21 @@ export default class MarkdownPele extends View {
     this.done = new Map();     // cache key -> { path, width, height } | { error }: kept across reloads, no flicker on edit
     this.text = null; this.textSig = null; this.sig = null;
     this.error = null; this.loading = !!this.file; this.token = 0; this.closed = false; this.watching = null;
+    this.started = Date.now(); this.seen = null;   // the tab this copy sits in, for cmd+shift+t once it is closed
+    for (const ms of [0, 300, 1500]) cx.timer.after(ms, () => this.noteTab());   // a window nobody sees does not render
     if (!this.file) { this.error = 'No file: open with props {"file": "/path/to/file.md"}.'; return; }
     this.sig = JSON.stringify(paletteFor(theme()));
     this.watch(cx);
     this.load(cx);
   }
 
-  async close() { this.closed = true; this.watching?.cancel?.(); }
+  noteTab() { this.seen = seeTab(this.seen, "markdown-pele", spaces(), panes(), this.started, Date.now()); }
+
+  async close() {
+    const kept = closeRecord(shared(KEY), this.seen, [], "markdown-pele", { file: this.file }, Date.now());
+    if (kept) setShared(KEY, kept);
+    this.closed = true; this.watching?.cancel?.();
+  }
 
   /** Re-reads the file and draws what changed. `cx` is always the one of the current callback (never kept). */
   load(cx) {
@@ -104,6 +113,7 @@ export default class MarkdownPele extends View {
   }
 
   render(cx) {
+    this.noteTab();
     const t = theme();
     if (this.file && this.sig && !this.loading && JSON.stringify(paletteFor(t)) !== this.sig) this.load(cx);   // theme changed: re-color
     const root = v_flex().id("markdown-pele").size_full().min_h(0).min_w(0).bg(t.background).text_color(t.foreground)

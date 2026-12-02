@@ -103,7 +103,7 @@ if [[ ${1:-} = --against-pins ]]; then
     else diff -rq "$PT/mods.r1" "$PT/mods" >/dev/null || bad "round 2 changed files: a patch is not idempotent"; fi
   done
   for f in "$PT"/mods/*/*.js; do node --check "$f" 2>&1 || bad "node --check ${f#$PT/}"; done
-  for m in chat agent-sidebar tabs-tasks new-menu-tasks reopen-tab tmux-prefix; do
+  for m in chat agent-sidebar tabs-tasks new-menu-tasks reopen-tab file-editor tmux-prefix; do
     [[ -d "$PT/mods/$m" ]] && { herdr-app check "$PT/mods/$m" >/dev/null 2>&1 || { herdr-app check "$PT/mods/$m" 2>&1 | grep -v WARN | tail -5; bad "herdr-app check $m (pinned)"; }; }
   done
 fi
