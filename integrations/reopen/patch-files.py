@@ -36,7 +36,9 @@ REOPEN = [
      "    const viewTab = (await until(cx, () => tabsOf(space).find((t) => t.id !== firstTab), \"file tab\")).id;\n"
      "    run(\"tab.close\", { id: firstTab });\n"
      "    const viewPane = await until(cx, () => panesIn(viewTab)[0], \"tab's pane\");\n"
-     "    await remember({ spaces: { [plan.oldSpace]: space } });\n"
+     # The shell tab space.new made is noted as taken: closed this fast it has had no `where` label (so is not listed), but
+     # should it live long enough to get one, the next press would "reopen" it.
+     "    await remember({ tabs: [firstTab], spaces: { [plan.oldSpace]: space } });\n"
      "    await splitRest(cx, viewTab, viewPane, rest);\n"
      "    return { space, tab: viewTab, pane: viewPane };\n"
      "  }\n"),
