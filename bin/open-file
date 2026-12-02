@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
-# Opens a file in a new Herdr tab (file-editor: Markdown rendered, code highlighted).
+# Opens a file in a new Herdr tab (file-editor: Markdown rendered, code highlighted), in the space of the terminal
+# that runs this (an agent's space), else in the shown space.
 # Usage: bin/open-file <path>     (a relative path is made absolute first)
 set -euo pipefail
 f="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 [[ -f $f ]] || { echo "not a file: $f" >&2; exit 1; }
-herdr-app do tab.new "$(jq -cn --arg f "$f" '{mod:"file-editor",props:{file:$f}}')"
+# The caller's space: its terminal's herdr.space label (a task's terminal: herdr.task.space). Used only if Herdr still lists it.
+space=""
+if [[ -n ${HC_TERMINAL_ID:-} ]]; then
+  cand="$(hc get "$HC_TERMINAL_ID" --json 2>/dev/null | jq -r '.labels["herdr.space"] // .labels["herdr.task.space"] // empty' || true)"
+  if [[ -n $cand ]] && herdr-app ls | jq -e --arg s "$cand" '[.spaces[].id] | index($s) != null' >/dev/null 2>&1; then space=$cand; fi
+fi
+herdr-app do tab.new "$(jq -cn --arg f "$f" --arg s "$space" '{mod:"file-editor",props:{file:$f}} + (if $s == "" then {} else {space:$s} end)')"
