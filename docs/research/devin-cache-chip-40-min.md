@@ -7,6 +7,7 @@ Ticket: `.scratch/herdr-backlog/issues/13-chat-cache-warm-cold.md` (request 2026
 1. The 5 min is the constant in the fork's `herdr-app/mods/chat/cache.js` (`CACHE_TTL_MS.devin = 5 min`, `mine` branch). The number that is too large is **not** the TTL: it is the start of the countdown.
 2. `cacheLeft` counts from `it.ts + it.durationMs`, where `ts` is the start of the last assistant text item and `durationMs` is the *sum* of the time of the tool-only messages before it. Devin's mapper ends a tool-only message only when its tools have finished, so a long tool call (a subagent, a slow `exec`) is added to the countdown.
 3. Replay with the fork's real `Timeline` (see below): a 30 min tool call gives a chip of **35 min**; a 5 min call gives 10 min; a 0.05 min call gives 5.1 min. The user's 40 min is the same mechanism with a ~35 min tool call (not checked against their session).
+4. **The fix already exists** on `origin/feat/cache-chip` at `336a343` (author Adam, 2026-12-01): `cacheLeft(items, ttlMs)` returns `it.ts + ttlMs - now` and ignores `durationMs`; the TTL comes from `capabilities.promptCacheTtlMs`. The same replay gives **4.9 min** for all three tool durations. Devin's 5 min is not in that branch yet (only Claude's adapter would set it).
 
 ## Evidence
 
@@ -26,7 +27,17 @@ tool 30 min -> last assistant ts+durationMs-end overshoot 30.0 min; chip shows 3
 
 Why it does not show for Claude (not checked live): the Claude mapper ends each message when it stops, so no tool-only message carries a long duration.
 
-Not in the path: `integrations/devin/devin-chat.py` (Shepherdr's chat) writes no `durationMs`, so the chip cannot come from it.
+Not in the path: `integrations/devin/chat/devin-chat.py` (Shepherdr's chat) writes no `durationMs`, so the chip cannot come from it.
+
+Replay against `origin/feat/cache-chip` `336a343` (its `cache.js` pasted in place of the fork's; same script):
+
+```
+tool 0.05 min -> chip shows 4.9 min (expected 5.0)
+tool 5 min -> chip shows 4.9 min (expected 5.0)
+tool 30 min -> chip shows 4.9 min (expected 5.0)
+```
+
+Not covered by the replay: a message with text or thinking before its tool call (in `ts + durationMs` the duration of such a message is counted from its start, so it overshoots by the thinking time).
 
 ## Not proven
 
@@ -35,6 +46,6 @@ Not in the path: `integrations/devin/devin-chat.py` (Shepherdr's chat) writes no
 
 ## Proposal (not done)
 
-- Count from the end of the message, not from `ts + durationMs`: record the time of `assistant_end` (or the message's own duration, without the carry) for the cache. The `carry` is right for "Worked for …", wrong for the cache.
-- Keep the 5 min constant; add a test in `tests/host/cache.test.ts` with a tool-only message that ends 30 min after it starts.
-- Where: `feat/cache-chip` (fork branch, Claude only today) and `mine`; `docs/ux.md` row for the cache chip stays `fork` until then.
+- Take `336a343` (`origin/feat/cache-chip`) as the base for the Devin chip. It is not in `mine`; `mine` still has the older `112927f` and the Devin commit `05a89d6`, which sets `CACHE_TTL_MS.devin`. On the new base, Devin's 5 min becomes `capabilities.promptCacheTtlMs` in the Devin adapter, and `05a89d6` is redone that way.
+- Before moving the pin: check the chip with a live Devin chat that has a subagent call. Also a run where thinking comes before the text (the replay did not cover it).
+- `docs/ux.md` row for the cache chip stays `fork` until the branch is merged into `mine`.
