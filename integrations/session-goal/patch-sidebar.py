@@ -2,7 +2,8 @@
 """The sidebar row shows the session goal as its title (same resolveTitle as the tab bar), the agent's own title as a subtitle.
 Anchored patch to agent-sidebar's model.js and main.js (no change to anything the other agent-sidebar patches anchor on):
 1. goal.js copied into the mod; model.js build() takes `goals` (terminal address -> goal) and titles the row through resolveTitle
-   (a session without a goal keeps its title exactly as before); the row carries `subtitle` and `sessionGoal`.
+   (a session without a goal keeps its title exactly as before); the row carries `subtitle` and `sessionGoal`. A herdr-chat chat
+   opened on a goal carries it on its host terminal (label herdr-chat.goal): that is its goal until one is set or cleared here.
 2. main.js passes the goals, claims launcher goals (PENDING_KEY) for the new terminal every 2 s, shows the subtitle (tooltip and the
    expanded row's second line), a small "sem goal" marker on agent rows without one, and edits the goal in the rename field:
    click the marker, or `herdr-app do agent-sidebar.goal` (cmd+shift+g) for the focused session. An empty goal clears it.
@@ -22,17 +23,18 @@ if "// session-goal" in m and "// session-goal" in s:
 
 M = [
     ('import { STALE_MS } from "./background.js";\n',
-     'import { STALE_MS } from "./background.js";\nimport { resolveTitle } from "./goal.js";  // session-goal\n'),
+     'import { STALE_MS } from "./background.js";\nimport { goalFor, resolveTitle } from "./goal.js";  // session-goal\n'),
     ("names = {}, now = Date.now() } = {}) {", "names = {}, goals = {}, now = Date.now() } = {}) {"),
     ("    const title = customName || (!agent && named) ||", "    const autoTitle = customName || (!agent && named) ||"),
     ("    rows.push({\n      address, machine, title, customName: customName || null,",
      "    // session-goal: the goal is the title (one resolver with the tab bar); the agent's own title becomes the subtitle.\n"
      "    const conversation = taskTitle(a?.title ?? pane?.title, program, address) || taskTitle(terminal?.report?.title ?? terminal?.title, program, address);\n"
-     "    const shown = resolveTitle({ manual: customName, goal: goals?.[address], auto: autoTitle, conversation });\n"
-     "    rows.push({\n      address, machine, title: shown.title, subtitle: shown.subtitle, sessionGoal: String(goals?.[address] ?? \"\").trim() || null, customName: customName || null,"),
+     "    const sessionGoal = goalFor(goals, address, terminal).trim();\n"
+     "    const shown = resolveTitle({ manual: customName, goal: sessionGoal, auto: autoTitle, conversation });\n"
+     "    rows.push({\n      address, machine, title: shown.title, subtitle: shown.subtitle, sessionGoal: sessionGoal || null, customName: customName || null,"),
 ]
 X = [
-    ('import { build, groups, counts,', 'import { GOAL_KEY, PENDING_KEY, claimGoals } from "./goal.js";  // session-goal\nimport { build, groups, counts,'),
+    ('import { build, groups, counts,', 'import { GOAL_KEY, PENDING_KEY, claimGoals, editGoal } from "./goal.js";  // session-goal\nimport { build, groups, counts,'),
     ("names: this.x.shared(NAMES_KEY) ?? {}, now });", "names: this.x.shared(NAMES_KEY) ?? {}, goals: this.x.shared(GOAL_KEY) ?? {}, now });"),
     ("    cx.timer.every(30000, cx => { lookForGrid(cx); cx.notify(); });\n",
      "    // session-goal: a goal chosen in the launcher goes to the terminal that appears for it.\n"
@@ -51,8 +53,9 @@ X = [
      "    this.renameInput.set_selected_range?.({ start: 0, end: current.length });\n  }\n\n"
      "  startRename(row) {\n    this.goalEdit = false;\n    if (!canRename(row)) return;\n"),
     ("    const action = renameAction(row, name);\n",
-     "    if (this.goalEdit) {\n      this.goalEdit = false;\n      const goals = { ...(this.x.shared(GOAL_KEY) ?? {}) };\n"
-     "      if (name) goals[address] = name; else delete goals[address];\n      setShared(GOAL_KEY, goals);\n      return;\n    }\n"
+     "    if (this.goalEdit) {\n      this.goalEdit = false;\n"
+     "      setShared(GOAL_KEY, editGoal(this.x.shared(GOAL_KEY), address, name, this.x.terminals().find(t => t.address === address)));\n"
+     "      return;\n    }\n"
      "    const action = renameAction(row, name);\n"),
     ('Rename ${row.title}`).flex_1().min_w(0).h_full().text_size(12).text_color(t.foreground))\n      .child(div().flex_none().text_size(10).text_color(t.dim).child("Esc cancels"))',
      'Rename ${row.title}`).flex_1().min_w(0).h_full().text_size(12).text_color(t.foreground))\n      .child(div().flex_none().text_size(10).text_color(t.dim).child(this.goalEdit ? "Goal · Esc cancels" : "Esc cancels"))'),
