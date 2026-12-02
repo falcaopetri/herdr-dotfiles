@@ -65,6 +65,7 @@ truth for the API. In short:
   `bin/shot [out.png] [max_px] [h,w,y,x]` saves a shrunk (and optionally cropped) PNG of the window for UI work; `docs/mod-gotchas.md` lists what the guide leaves out (writing files, redraw after `await`, SVG in `image()`).
 - An invalid file keeps the last good version and writes `<name>.error` (`keys.error`, `layout.error`, `settings.error`,
   `programs.error`) in the app home. Look there after every edit.
+- A layout, scroll or flicker bug in the chat: read `~/src/herdr-chat-work/docs/dev/debugging.md` (debug dump, traces, measuring movement) before forming a hypothesis.
 - `keys-help` is derived from Herdr's `help` mod (Apache-2.0); keep attribution when touching it.
 
 ## Requests

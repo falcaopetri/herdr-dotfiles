@@ -11,7 +11,7 @@ Status:
 - **PR?**: a patch that is generic enough to offer upstream.
 - **mine**: my own mod or a key in `keys.json`, nothing upstream to track.
 
-Last reviewed against: herdr-chat 0.7.0+ (fork branch `mine` at `e171fe6`, on ChmaraX `c9dda7d`), agent-sidebar `88c609d`, file-editor 0.4.0, preview-plus `06f1555`, better-search `35425e6`, Shepherdr `68be781` (2026-11-28), pele 1.13.0 (`pele.pin`).
+Last reviewed against: herdr-chat 0.7.0+ (fork branch `mine` at `69fb267`, on ChmaraX `c9dda7d`), agent-sidebar `88c609d`, file-editor 0.4.0, preview-plus `06f1555`, better-search `35425e6`, Shepherdr `68be781` (2026-11-28), pele 1.13.0 (`pele.pin`).
 
 ## Sessions sidebar (agent-sidebar)
 
@@ -44,6 +44,8 @@ Last reviewed against: herdr-chat 0.7.0+ (fork branch `mine` at `e171fe6`, on Ch
 | Devin as a chat provider (its `<ref_file>` tags drawn as links) | fork | branch `feat/devin-provider` of the fork, merged into `mine`; PR ChmaraX/herdr-chat#80 | upstream merges it (it already took Antigravity's the same way) |
 | The chat scrolls evenly at any zoom | upstream | #42 (0.6.0); my `chat-scroll` patch was dropped 2026-11-27; checked at another zoom, ok | |
 | Prompt cache warm/cold chip in the footer | fork | branch `feat/cache-chip` of the fork, merged into `mine` (ticket 13), draft PR ChmaraX/herdr-chat#81; Devin's 5 min is a commit only in `mine` | upstream merges the PR (then the branch vanishes at the next rebase) |
+| A long message from an extension (a subagent's hand-back) folds into a card, and scrolls without flicker when open | fork | branch `feat/long-user-text`, cherry-picked into `mine`; draft PR ChmaraX/herdr-chat#90 | upstream merges the PR |
+| A card that grows with its top off screen ("Show all") grows downward | fork | branch `feat/grow-down`, cherry-picked into `mine`; draft PR ChmaraX/herdr-chat#91 | upstream merges the PR |
 | File paths in messages open in the file viewer; Devin's `<ref_file>` tags too | fork | a commit of `mine` (the tags: `feat/devin-provider`) (tickets 08, 09) | upstream links files, or the viewer has an API |
 | Shepherdr's Tasks panel and Assistant work with herdr-chat's `chat` | patch | `chat-panel/`, `assistant/` (ticket 15) | never, while I use both |
 | Select text in a message and reply with it; accumulate replies, each with its own comment, sent numbered | fork | a commit of `mine` (tickets 11, 12; built on `TextView.on_selection_change`, not the clipboard of `d8b7aee`); not yet checked in the window | **PR?** upstream request |
