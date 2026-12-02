@@ -29,7 +29,7 @@ Why it does not show for Claude (not checked live): the Claude mapper ends each 
 
 Not in the path: `integrations/devin/chat/devin-chat.py` (Shepherdr's chat) writes no `durationMs`, so the chip cannot come from it.
 
-Replay against `origin/feat/cache-chip` `336a343` (its `cache.js` pasted in place of the fork's; same script):
+Replay against `origin/feat/cache-chip` `336a343` (its `cache.js` with `cacheLeft(items, ttlMs, now)`, so the script passes the TTL number; the replay script is not kept in the repo, it imports the fork's files by absolute path):
 
 ```
 tool 0.05 min -> chip shows 4.9 min (expected 5.0)
