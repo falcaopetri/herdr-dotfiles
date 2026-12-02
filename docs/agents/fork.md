@@ -33,6 +33,10 @@ A change belongs in a `feat/*` branch when ChmaraX could take it as it is: nothi
 
 A merged PR drops out of `mine` at step 2, and its `docs/ux.md` row becomes `upstream`.
 
+## Adding a topic branch between pin moves
+
+`feat/*` starts at today's `upstream/main`, usually ahead of `mine`'s base, so a merge drags upstream commits in. Instead: `git cherry-pick <the branch's commits>` on `mine`, `bin/fork-check`, `git push origin mine` (fast-forward), then step 4 above. The next pin move rebuilds `mine` from the branches.
+
 ## Opening a PR
 
 Follow `docs/agents/upstream-prs.md`.
