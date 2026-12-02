@@ -6,29 +6,57 @@
 
 export const KEY = "reopen-tab.closed-files"; // shared: records, oldest first
 export const DROPPED = "reopen-tab.dropped-tabs"; // shared: tabs a viewer closed by itself (a replaced preview)
-export const KEEP = 25;
-/** How long after it starts a viewer may still take the tab on screen for its own (spaces() can lag its first render). */
-export const FIND_MS = 5000;
+export const KEEP = 100; // an app quit or a reload also closes views, so open tabs take places here too
+export const SEEN = "reopen-tab.seen"; // the viewer's own localStorage (one per mod and props)
 
 const whereOf = (space, tab) => `${space.name} / ${tab.name}`;
+const holds = (panes, tab, mod) => panes.some((p) => p.tab === tab && p.mod === mod);
 
 /**
- * The tab the viewer of `mod` sits in. A pane's view is made the first time it shows, so it is the tab on screen then.
- * Once found it stays; only its names are read again. Null until found.
+ * The tab on screen, for a view that was just painted: only then is it known to be in that tab. A view that merely runs
+ * (a hidden copy after a reload) must not take it. `prev` is what the view had; it stays when the tab holds no pane of `mod`.
  */
-export function seeTab(seen, mod, spaces, panes, started, now) {
-  if (seen) {
-    for (const space of spaces) {
-      const tab = space.tabs.find((t) => t.id === seen.tab);
-      if (tab) return { ...seen, space: space.id, where: whereOf(space, tab) };
-    }
-    return seen;
-  }
-  if (now - started > FIND_MS) return null;
+export function claimTab(prev, mod, spaces, panes, started) {
   const space = spaces.find((s) => s.active);
   const tab = space?.tabs.find((t) => t.active);
-  if (!tab || !panes.some((p) => p.tab === tab.id && p.mod === mod)) return null;
-  return { tab: tab.id, space: space.id, where: whereOf(space, tab), created: started };
+  if (!tab || !holds(panes, tab.id, mod)) return prev;
+  return { tab: tab.id, space: space.id, where: whereOf(space, tab), created: prev?.tab === tab.id ? prev.created : started };
+}
+
+/** `seen` with its tab's latest names; as it is when the tab is not listed. */
+export function renameTab(seen, spaces) {
+  for (const space of seen ? spaces : []) {
+    const tab = space.tabs.find((t) => t.id === seen.tab);
+    if (tab) return { ...seen, space: space.id, where: whereOf(space, tab) };
+  }
+  return seen;
+}
+
+/**
+ * The tab one viewer sits in, kept in its storage too: any save in a mod's folder (install.sh) and an app restart start
+ * the view again, and a hidden one is not painted. The stored tab counts only while it still holds a pane of `mod`.
+ */
+export class TabNote {
+  constructor(mod, storage, spaces, panes, started) {
+    this.mod = mod;
+    this.storage = storage;
+    this.started = started;
+    let stored = null;
+    try { stored = JSON.parse(storage.getItem(SEEN)); } catch { /* unreadable: claimed again when painted */ }
+    this.seen = stored && holds(panes, stored.tab, mod) ? renameTab(stored, spaces) : null;
+  }
+
+  painted(spaces, panes) {
+    const seen = claimTab(this.seen, this.mod, spaces, panes, this.started);
+    if (JSON.stringify(seen) === JSON.stringify(this.seen)) return;
+    this.seen = seen;
+    this.storage.setItem(SEEN, JSON.stringify(seen));
+  }
+
+  /** The records with this closing view added, or null (closeRecord). */
+  close(list, dropped, props, spaces, now) {
+    return closeRecord(list, renameTab(this.seen, spaces), dropped, this.mod, props, now);
+  }
 }
 
 export function dropTab(dropped, id) {
@@ -46,6 +74,8 @@ export function closeRecord(list, seen, dropped, mod, props, now) {
   return [...others, { ...seen, mod, props, closed: now }].slice(-KEEP);
 }
 
+const folderOf = (file) => (file.startsWith("/") ? file.slice(0, file.lastIndexOf("/")) || "/" : null);
+
 /** The records shaped as the finished terminals reopen-tab's closedTabs() reads; `view` says what to open. */
 export function asRecords(list) {
   const local = (id) => id.slice(id.indexOf("/") + 1);
@@ -58,7 +88,7 @@ export function asRecords(list) {
     created_ms: r.created,
     finished_ms: r.closed,
     argv: [],
-    cwd: r.props.folder || null,
+    cwd: r.props.folder || folderOf(r.props.file),
     view: { mod: r.mod, props: r.props },
   }));
 }

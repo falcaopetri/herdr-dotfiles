@@ -1,14 +1,14 @@
 // markdown-pele: a Markdown file shown rendered, with every ```mermaid block drawn as a diagram of any Mermaid type.
 // Open: herdr-app do tab.new '{"mod":"markdown-pele","props":{"file":"/abs/path.md"}}'  (same props as file-editor).
 // Diagrams are rendered by pele (obsidianmd/pele, MIT; ./pele.js is fetched by install.sh, not versioned), recolored with
-// the Herdr theme and drawn with image(). Reads: the file shown and ./pele.js. Writes: only its own .cache/ (SVG per
-// hash of source + colors). Read-only: it never writes the Markdown file.
+// the Herdr theme and drawn with image(). Reads: the file shown and ./pele.js. Writes: its own .cache/ (SVG per hash of
+// source + colors), and for cmd+shift+t its tab (localStorage; shared state once closed: closed-tabs.js). Never the file.
 import { View, div, image } from "gpui-kit";
 import { v_flex, TextView } from "gpui-base";
 import { theme, props, appHome, readTextFile, writeTextFile, watchFolder, exec, spaces, panes, shared, setShared } from "herdr";
 import { mkdir } from "fs/promises";
 import { splitDocument, paletteFor, cacheKey, flattenSvg, svgSize, FONT } from "./doc.js";
-import { KEY, seeTab, closeRecord } from "./closed-tabs.js";
+import { KEY, TabNote } from "./closed-tabs.js";
 
 const CACHE_DIR = "mods/markdown-pele/.cache";   // relative to the app home, as image() wants
 const MAX_SOURCE = 60000;                        // characters of one diagram
@@ -20,18 +20,15 @@ export default class MarkdownPele extends View {
     this.done = new Map();     // cache key -> { path, width, height } | { error }: kept across reloads, no flicker on edit
     this.text = null; this.textSig = null; this.sig = null;
     this.error = null; this.loading = !!this.file; this.token = 0; this.closed = false; this.watching = null;
-    this.started = Date.now(); this.seen = null;   // the tab this copy sits in, for cmd+shift+t once it is closed
-    for (const ms of [0, 300, 1500]) cx.timer.after(ms, () => this.noteTab());   // a window nobody sees does not render
+    this.note = new TabNote("markdown-pele", localStorage, spaces(), panes(), Date.now());   // the tab this copy sits in, for cmd+shift+t
     if (!this.file) { this.error = 'No file: open with props {"file": "/path/to/file.md"}.'; return; }
     this.sig = JSON.stringify(paletteFor(theme()));
     this.watch(cx);
     this.load(cx);
   }
 
-  noteTab() { this.seen = seeTab(this.seen, "markdown-pele", spaces(), panes(), this.started, Date.now()); }
-
   async close() {
-    const kept = closeRecord(shared(KEY), this.seen, [], "markdown-pele", { file: this.file }, Date.now());
+    const kept = this.note.close(shared(KEY), [], { file: this.file }, spaces(), Date.now());
     if (kept) setShared(KEY, kept);
     this.closed = true; this.watching?.cancel?.();
   }
@@ -113,7 +110,6 @@ export default class MarkdownPele extends View {
   }
 
   render(cx) {
-    this.noteTab();
     const t = theme();
     if (this.file && this.sig && !this.loading && JSON.stringify(paletteFor(t)) !== this.sig) this.load(cx);   // theme changed: re-color
     const root = v_flex().id("markdown-pele").size_full().min_h(0).min_w(0).bg(t.background).text_color(t.foreground)
@@ -136,6 +132,9 @@ export default class MarkdownPele extends View {
         root.child(div().flex_none().h(48).flex().items_center().text_size(12).text_color(t.muted).child("Drawing diagram..."));
       }
     });
-    return root;
+    // Painted, so on screen: the only moment the tab on screen is known to be this view's.
+    return v_flex().id("reopen-paint").size_full().min_h(0).min_w(0)
+      .on_size_change(() => this.note.painted(spaces(), panes()))
+      .child(root);
   }
 }

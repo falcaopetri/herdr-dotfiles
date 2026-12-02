@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """cmd+shift+t brings back a closed file tab. reopen-tab rebuilds tabs from herdr-core's finished terminals only, and a tab
 whose one pane is a file viewer has none, so closing it left nothing and cmd+shift+t brought back an older terminal instead.
- - file-editor: notes the tab it sits in and, when its view closes, leaves a record in shared state (closed-tabs.js, copied in).
-   Tabs it closes by itself (a replaced preview, a deleted file) are left out. (mods/markdown-pele does the same in its source.)
+ - file-editor: notes the tab it sits in (when painted; kept in localStorage across reloads) and, when its view closes,
+   leaves a record in shared state (closed-tabs.js, copied in). Tabs it closes by itself (a replaced preview, a deleted file) are left out. (mods/markdown-pele does the same in its source.)
  - reopen-tab: reads the records beside the terminals, so the newest close wins whichever kind it is; a tab, a split pane or a
    whole space comes back with the viewer on the same file.
+Limits: reopen-tab's agent interface (agent.mjs) reads terminals only, so it neither lists these tabs nor counts them as next;
+a file tab not shown since the mod was first patched has no note of its tab and is not kept.
 Re-applied by install.sh after patch-chat.py (both shapes of reopen-tab work); idempotent; exact anchors, and a mod whose
 anchor is gone makes it change nothing at all (fix it after a pin bump).
 Usage: patch-files.py <app home>"""
@@ -49,32 +51,26 @@ VIEWER = [
     ('} from "herdr";\nimport {\n  splitPathInfo,\n',
      '} from "herdr";\n'
      '// herdr-dotfiles reopen-files: a closed file tab is kept for cmd+shift+t. The tabs this mod closes by itself are not.\n'
-     'import { KEY, DROPPED, seeTab, dropTab, closeRecord } from "./closed-tabs.js";\n'
+     'import { KEY, DROPPED, TabNote, dropTab } from "./closed-tabs.js";\n'
      'function run(name, args) {\n'
      '  if (name === "tab.close" && args?.id) setShared(DROPPED, dropTab(shared(DROPPED), args.id));\n'
      '  return appRun(name, args);\n'
      '}\n'
      'import {\n  splitPathInfo,\n'),
-    # Looked for from timers too, not only in render: a window nobody sees does not render, but its timers run.
     ("    const { root, file } = normalizeTabTarget(p);\n",
-     "    this.reopenSince = Date.now();\n"
-     "    for (const ms of [0, 300, 1500]) cx.timer.after(ms, () => this.noteTab());\n"
+     "    this.reopenNote = new TabNote(\"file-editor\", localStorage, spaces() || [], panes() || [], Date.now());\n"
      "    const { root, file } = normalizeTabTarget(p);\n"),
     ("  async close(_cx) {\n    this.closed = true;\n",
-     "  noteTab() {\n"
-     "    this.reopenSeen = seeTab(this.reopenSeen, \"file-editor\", spaces() || [], panes() || [], this.reopenSince, Date.now());\n"
-     "  }\n\n"
      "  async close(_cx) {\n"
-     "    if (this.tabMode) {\n"
-     "      const kept = closeRecord(shared(KEY), this.reopenSeen, shared(DROPPED), \"file-editor\",\n"
-     "        { folder: this.root, file: this.file, ...(this.on ? { on: this.on } : {}) }, Date.now());\n"
-     "      if (kept) setShared(KEY, kept);\n"
-     "    }\n"
+     "    const kept = this.reopenNote?.close(shared(KEY), shared(DROPPED), { folder: this.root, file: this.file, ...(this.on ? { on: this.on } : {}) }, spaces() || [], Date.now());\n"
+     "    if (kept) setShared(KEY, kept);\n"
      "    this.closed = true;\n"),
+    # Painted, so on screen: the only moment the tab on screen is known to be this view's. A wrapper, so no anchor inside.
     ("  render(cx) {\n    if (this.tabMode) {\n      return this.renderFileTab(cx);\n",
      "  render(cx) {\n    if (this.tabMode) {\n"
-     "      this.noteTab();\n"
-     "      return this.renderFileTab(cx);\n"),
+     "      return v_flex().id(\"reopen-paint\").size_full().min_h(0).min_w(0)\n"
+     "        .on_size_change(() => this.reopenNote?.painted(spaces() || [], panes() || []))\n"
+     "        .child(this.renderFileTab(cx));\n"),
 ]
 
 plan = []  # (mod, new main.js or None when already patched)
