@@ -2,6 +2,8 @@
 
 Ticket: `.scratch/herdr-backlog/issues/13-chat-cache-warm-cold.md` (request 2026-12-01 15:41). Nothing was changed in the fork or in the pin; the fix is a proposal.
 
+Update 2026-12-02: the fix is built on fork branches, not yet in `mine` or the pin; see "The fix (HD-7)" at the end. The sections between are the research as it was written.
+
 ## Answer in short
 
 1. The 5 min is the constant in the fork's `herdr-app/mods/chat/cache.js` (`CACHE_TTL_MS.devin = 5 min`, `mine` branch). The number that is too large is **not** the TTL: it is the start of the countdown.
@@ -49,3 +51,39 @@ Not covered by the replay: a message with text or thinking before its tool call 
 - Take `336a343` (`origin/feat/cache-chip`) as the base for the Devin chip. It is not in `mine`; `mine` still has the older `112927f` and the Devin commit `05a89d6`, which sets `CACHE_TTL_MS.devin`. On the new base, Devin's 5 min becomes `capabilities.promptCacheTtlMs` in the Devin adapter, and `05a89d6` is redone that way.
 - Before moving the pin: check the chip with a live Devin chat that has a subagent call. Also a run where thinking comes before the text (the replay did not cover it).
 - `docs/ux.md` row for the cache chip stays `fork` until the branch is merged into `mine`.
+
+## The fix (HD-7, 2026-12-02)
+
+`336a343` alone was not enough: it counts from the reply's text block, so thinking before the text still showed as cache warm. A third commit counts from the thinking right before the reply.
+
+Replay of the fork's real `DevinMapper` + `Timeline` + `cache.js`, chip read right after the run ends:
+
+| Case | `mine` `69fb267` | `336a343` on `mine` (`891e31e`) | `feat/devin-cache-ttl` `cb3cf60` | right |
+|---|---|---|---|---|
+| 30 min tool, then the reply | 35:00 | 5:00 | 5:00 | 5:00 |
+| 2 min thinking, then the reply | 7:00 | 5:00 | 3:00 | 3:00 |
+| 30 min tool, 2 min thinking, reply | 37:00 | 5:00 | 3:00 | 3:00 |
+
+(`891e31e` has no Devin lifetime yet; it was passed by hand for that column. `tests/host/devin-cache.test.ts` in the fork keeps these cases.)
+
+### What `mine` should receive
+
+`git merge --ff-only feat/devin-cache-ttl` on `mine` (`69fb267`), three commits:
+
+- `891e31e`: cherry-pick of `336a343` (conflicts resolved: `cache.js` as in `336a343`; one row added to `mine`'s older table in `docs/dev/providers.md`). Does not pass the typecheck or the tests on its own: take all three.
+- `6641db6`: `fix(chat): the cache countdown starts at the thinking before the reply, not at its text`.
+- `cb3cf60`: `mine: Devin's prompt cache is 5 minutes, as its adapter's capability`; redoes `05a89d6`.
+
+Then `bin/fork-check`, `git push origin mine` (fast-forward) and `cb3cf60` in `herdr-chat.pin`.
+
+`feat/cache-chip` (draft PR ChmaraX/herdr-chat#81) should get `4b95702` (branch `feat/cache-chip-thinking`: `6641db6` on top of `336a343`, a fast-forward). Without it the next rebuild of `mine` loses the thinking fix.
+
+At that rebuild: drop `05a89d6`, cherry-pick `cb3cf60` instead. `feat/devin-cache-ttl` is only a staging branch on top of `mine`: do not merge it as a topic, delete it and its worktree once `mine` has it.
+
+### Not covered (seen in the replay, not fixed)
+
+- A resumed Devin session: `session/load` replays updates with no times, so old replies are stamped at load and the chip reads 5:00 warm. Same on `mine` today.
+- A run cancelled during a tool, in a message with no text: an empty "aborted" item is stamped at the cancel, so the chip reads 5:00 although the last request began before the tool (35:00 for a 30 min tool on `mine` today).
+- Devin states no cache lifetime: 5 min is assumed.
+- No live Devin run and no look at the chip in the window.
+
