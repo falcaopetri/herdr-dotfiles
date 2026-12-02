@@ -136,7 +136,7 @@ MARKS = [
     "const chatty = ",                                    # 3 open(): chats, peeks
     "A session opened from here",                         # 4 chat after the pane is shown
     "const fk = `folder:",                                # 5 folder headings fold
-    ".child(glyph(open ? \"chevron-down\"",               # 6 folder chevron
+    "child(String(folder.sessions)))\n      .child(div().flex_1())\n      .child(glyph(open ? \"chevron-down\"",  # 6 folder chevron (the "Recently closed" heading has the same two lines, not this count)
     "const shut = grouped",                               # 7 folder entries
     "let cut = null;",                                    # 8 sub-agent folding (supersedes 7's second line)
     "kids-${row.address}",                                # 9 sub-agent chevron
