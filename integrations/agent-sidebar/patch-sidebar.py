@@ -24,6 +24,7 @@ import sys, pathlib
 
 f = pathlib.Path(sys.argv[1]) / "mods/agent-sidebar/main.js"
 s = f.read_text()
+before = s
 
 EDITS = [
     ("Boolean(folder.key) && folder.sessions > 1;", "Boolean(folder.key);"),
@@ -126,11 +127,30 @@ EDITS.append((
     "      .child(this.program(t, row, expanded ? 18 : 16).when(quiet || !row.available, el => el.opacity(0.5)))\n",
     "      .when(num >= 1 && num <= 9, el => el.child(div().flex_none().w(22).whitespace_nowrap().text_size(10).text_color(t.dim).child(`\\u2318${num}`)))\n"
     "      .child(this.program(t, row, expanded ? 18 : 16).when(quiet || !row.available, el => el.opacity(0.5)))\n"))
+# One marker per edit (same order as EDITS): a text that only that edit's new code has and no later edit changes. Later edits
+# rewrite lines an earlier edit added, so `new in s` cannot tell "already patched" (the round-2 failure of the --against-pins check).
+MARKS = [
+    "Boolean(folder.key);",                               # 0 folder headings
+    'command === "preview"',                              # 1 keys.json commands
+    "  putAway() {",                                      # 2 agent-sidebar.close
+    "const chatty = ",                                    # 3 open(): chats, peeks
+    "A session opened from here",                         # 4 chat after the pane is shown
+    "const fk = `folder:",                                # 5 folder headings fold
+    ".child(glyph(open ? \"chevron-down\"",               # 6 folder chevron
+    "const shut = grouped",                               # 7 folder entries
+    "let cut = null;",                                    # 8 sub-agent folding (supersedes 7's second line)
+    "kids-${row.address}",                                # 9 sub-agent chevron
+    "const all = holdDone(dropLeaving(built.filter(",     # 10 automations filtered out
+    'labels?.["herdr.task"]',                             # 11 task sessions filtered out
+    "const onScreen = focused();",                        # 12 row painted on screen
+    "const num = row.inner",                              # 13 shortcut numbers
+    "whitespace_nowrap().text_size(10)",                  # 14 shortcut drawn
+]
+assert len(MARKS) == len(EDITS), "patch-sidebar.py: one marker per edit"
 missing = []
-for old, new in EDITS:
-    # The folding of sub-agents (the last edit on the entries loop) supersedes the one for folders: the second no longer shows.
-    if new in s or (old.startswith("          for (const entry of folder.entries) if (open ||") and "let cut = null;" in s):
-        continue
+for (old, new), mark in zip(EDITS, MARKS):
+    if mark in s:
+        continue  # already patched (this run or an earlier one)
     if s.count(old) != 1:
         missing.append(old)  # keep going: one run lists every anchor a pin bump broke
         continue
@@ -138,5 +158,8 @@ for old, new in EDITS:
 if missing:
     sys.exit("patch-sidebar.py: %d anchor(s) not found in %s; nothing changed (update the patch):\n%s"
              % (len(missing), f, "\n".join("  %r" % m[:70] for m in missing)))
-f.write_text(s)
-print("agent-sidebar: folder headings always, agent-sidebar.<n> jumps")
+if s == before:
+    print("agent-sidebar: already patched (folder headings, agent-sidebar.<n> jumps)")
+else:
+    f.write_text(s)
+    print("agent-sidebar: folder headings always, agent-sidebar.<n> jumps")
