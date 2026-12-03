@@ -1,0 +1,12 @@
+#!/bin/sh
+# Move herdr-chat.pin to a new commit of the fork: replaces only the SHA, keeps the comments and the repo column.
+# Usage: bin/move-pin <full-sha>   (then ./check.sh --against-pins)
+set -eu
+new=${1:?usage: bin/move-pin <full-sha>}
+case $new in *[!0-9a-f]*|"") echo "not a sha: $new" >&2; exit 1;; esac
+[ ${#new} -eq 40 ] || { echo "need the full 40-char sha" >&2; exit 1; }
+cd "$(dirname "$0")/.."
+old=$(awk -F'\t' '!/^#/ && NF>=2 {print $2; exit}' herdr-chat.pin)
+[ -n "$old" ] || { echo "no sha line in herdr-chat.pin" >&2; exit 1; }
+sed -i '' "s/$old/$new/" herdr-chat.pin
+echo "herdr-chat.pin: $old -> $new"

@@ -11,7 +11,7 @@ Rules for an agent that implements a ticket from `.scratch/<feature>/issues/NN-s
 - **Verify** with `./check.sh`. It replays every `apply.sh` twice on a temp copy of the live mods and runs `node --check` and `herdr-app check` on the result.
 - **The app home is shared**: `./install.sh` belongs to the person at the keyboard, so leave it to them. Try UI work in a disposable window: `bin/playground open <name>` (the `playground` skill), with a name of your own so two agents never share one home.
 - **Commit and push** only on request.
-- **Report** in the final answer: what changed, what you could not verify in the window (name each assumption), and numbered steps for the person to verify after `./install.sh --no-shepherdr`. The ticket's `Status:` and `Comments` are updated by whoever dispatched you; then `bin/tickets-map` regenerates the table in `map.md` from the tickets (`./check.sh` fails if it is stale).
+- **Report** in the final answer: what changed, what you could not verify in the window (name each assumption), and numbered steps for the person to verify after `./install.sh --no-shepherdr`. When the brief asks for a test script or steps for the person, they go in full in this report (not only in a proof artifact or a file in the worktree). The ticket's `Status:` and `Comments` are updated by whoever dispatched you; then `bin/tickets-map` regenerates the table in `map.md` from the tickets (`./check.sh` fails if it is stale).
 
 ## After `./install.sh`
 
