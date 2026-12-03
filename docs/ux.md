@@ -11,7 +11,7 @@ Status:
 - **PR?**: a patch that is generic enough to offer upstream.
 - **mine**: my own mod or a key in `keys.json`, nothing upstream to track.
 
-Last reviewed against: herdr-chat 0.7.0+ (fork branch `mine` at `9fc1d21`, on ChmaraX `c9dda7d`), agent-sidebar `88c609d`, file-editor 0.4.0, preview-plus `06f1555`, better-search `35425e6`, Shepherdr `68be781` (2026-11-28), pele 1.13.0 (`pele.pin`).
+Last reviewed against: herdr-chat 0.7.0+ (fork branch `mine` at `ab0baec`, on ChmaraX `c9dda7d`), agent-sidebar `88c609d`, file-editor 0.4.0, preview-plus `06f1555`, better-search `35425e6`, Shepherdr `68be781` (2026-11-28), pele 1.13.0 (`pele.pin`).
 
 ## Sessions sidebar (agent-sidebar)
 
@@ -33,7 +33,7 @@ Last reviewed against: herdr-chat 0.7.0+ (fork branch `mine` at `9fc1d21`, on Ch
 | Rename a session in place | upstream | the mod (F2, row action) | |
 | Tasks must not appear in the left sidebar | patch | `patch-sidebar.py` (hides terminals labelled `herdr.task`), ticket 04 | upstream or Shepherdr marks task sessions as not for the sidebar; asked: jeffarese/herdr-agents-sidebar#2 (hide by label) |
 | One title for a session on the tab and in the sidebar | patch | `session-goal/` (`goal.js` `resolveTitle`; tickets 06 and 19, ADR 0001) | never (Herdr has no goal) |
-| Every session starts with a goal that becomes its title | patch | `session-goal/` (launcher Goal step, "sem goal" marker, `cmd+shift+g`); Plate entry point and click-to-edit on the tab stay `falta` | never |
+| Every session starts with a goal that becomes its title | patch + fork | `session-goal/` (launcher Goal step, "sem goal" marker, `cmd+shift+g`); Plate opens a chat with `goal` and `model` tab props (branch `feat/goal-model` of the fork, cherry-picked into `mine`; not yet checked in the window); click-to-edit on the tab stays `falta` | never |
 | Optional name when starting an agent from the launcher | falta | ticket 07 | |
 | `cmd+w` on a chat (Claude, Devin) only closes the tab: the session keeps running, its row stays and a click brings it back; the row's x ends it (archives Devin); `cmd+shift+t` continues it (un-archives Devin) | fork + patch | a commit of `mine` (the host parks instead of exiting, `host/panewatch.ts`; `main.js`), plus `chat-keepalive/patch-sidebar.py` and `patch-reopen.py` for agent-sidebar and reopen-tab (ticket 16). Verified with the old loader hook; the commit itself is not yet run in the window | upstream keeps the host alive when its pane leaves (a setting), and `terminal.park` is how it closes the tab; asked upstream: ChmaraX/herdr-chat#82 |
 | `cmd+w` keeps the session's row in the sidebar, with no blink of a few seconds | patch | `agent-sidebar/patch-putaway.py` + `put-away.js` (after `patch-sidebar.py`) | upstream does not hold back a session that was just parked |

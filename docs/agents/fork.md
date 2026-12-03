@@ -37,6 +37,8 @@ A merged PR drops out of `mine` at step 2, and its `docs/ux.md` row becomes `ups
 
 `feat/*` starts at today's `upstream/main`, usually ahead of `mine`'s base, so a merge drags upstream commits in. Instead: `git cherry-pick <the branch's commits>` on `mine`, `bin/fork-check`, `git push origin mine` (fast-forward), then step 4 above. The next pin move rebuilds `mine` from the branches.
 
+To run `./check.sh --against-pins` on a fork commit not pushed yet: copy this repo with `git archive` into a temp dir, set that commit in the copy's `herdr-chat.pin`, and run it there with `HERDR_CHAT_SRC=<fork worktree>`.
+
 ## Opening a PR
 
 Follow `docs/agents/upstream-prs.md`.
