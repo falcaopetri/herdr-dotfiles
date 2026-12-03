@@ -12,4 +12,6 @@ It does nothing for the agents of herdr-chat's own chats (`HERDR_CHAT_HOST`). Pr
 
 `integrations/devin/herdr-ask.sh` exits at once while herdr-chat is installed: no chat draws a Devin card then.
 
+For a Codex agent outside herdr-chat's chats (a task worker through `_allow`, or a `~/.codex/hooks.json` entry) this is upstream behaviour back: Codex shows its own prompt only after the hook ends, so it can wait up to 30 minutes for the card. The tab bar's inbox releases it sooner only in a layout that runs `tabs-tasks`, with that terminal on screen and no chat showing it; otherwise answer the card, or press "Answer in terminal", in the Tasks panel.
+
 Not verified in the window: a card appearing in the Tasks panel for a task worker, and "Needs you" for a terminal agent.

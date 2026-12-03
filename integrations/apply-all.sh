@@ -53,7 +53,9 @@ for apply in "$HERE"/integrations/*/apply.sh; do
   if [[ -n ${KEEP_GOING:-} ]]; then
     # In a subshell: macOS's bash 3.2 exits on a failure inside a sourced file even under `||`, which ended
     # check.sh's replay without a word.
-    set +e; ( set -e; source "$apply" ); rc=$?; set -e
+    # A `patch` that fails in there records its name only in the subshell, so a longer FAILED fails the subshell too.
+    n=${#FAILED[@]}
+    set +e; ( set -e; source "$apply"; [[ ${#FAILED[@]} = "$n" ]] ); rc=$?; set -e
     [[ $rc = 0 ]] || FAILED+=("${apply#$HERE/integrations/}")
   else
     source "$apply" || return 1
