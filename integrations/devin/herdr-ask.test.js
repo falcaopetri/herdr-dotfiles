@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 // An app home whose chat hook allows at once; herdrChat adds the mod that marks herdr-chat as installed.
 function run(t, { herdrChat }) {
@@ -15,7 +16,7 @@ function run(t, { herdrChat }) {
     mkdirSync(join(app, "mods/new-chat"), { recursive: true });
     writeFileSync(join(app, "mods/new-chat/mod.json"), "{}");
   }
-  const hook = new URL("./herdr-ask.sh", import.meta.url).pathname;
+  const hook = fileURLToPath(new URL("./herdr-ask.sh", import.meta.url));
   return spawnSync("sh", [hook], { input: "{}", encoding: "utf8", env: { PATH: process.env.PATH, HERDR_APP_HOME: app } });
 }
 
