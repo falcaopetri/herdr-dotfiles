@@ -24,7 +24,7 @@ if "// session-goal" in m and "// session-goal" in s:
 M = [
     ('import { STALE_MS } from "./background.js";\n',
      'import { STALE_MS } from "./background.js";\nimport { goalFor, resolveTitle } from "./goal.js";  // session-goal\n'),
-    ("names = {}, now = Date.now() } = {}) {", "names = {}, goals = {}, now = Date.now() } = {}) {"),
+    ("names = {}, ", "names = {}, goals = {}, "),
     ("    const title = customName || (!agent && named) ||", "    const autoTitle = customName || (!agent && named) ||"),
     ("    rows.push({\n      address, machine, title, customName: customName || null,",
      "    // session-goal: the goal is the title (one resolver with the tab bar); the agent's own title becomes the subtitle.\n"
@@ -35,7 +35,7 @@ M = [
 ]
 X = [
     ('import { build, groups, counts,', 'import { GOAL_KEY, PENDING_KEY, claimGoals, editGoal } from "./goal.js";  // session-goal\nimport { build, groups, counts,'),
-    ("names: this.x.shared(NAMES_KEY) ?? {}, now });", "names: this.x.shared(NAMES_KEY) ?? {}, goals: this.x.shared(GOAL_KEY) ?? {}, now });"),
+    ("names: this.x.shared(NAMES_KEY) ?? {}, ", "names: this.x.shared(NAMES_KEY) ?? {}, goals: this.x.shared(GOAL_KEY) ?? {}, "),
     ("    cx.timer.every(30000, cx => { lookForGrid(cx); cx.notify(); });\n",
      "    // session-goal: a goal chosen in the launcher goes to the terminal that appears for it.\n"
      "    cx.timer.every(2000, () => {\n"
