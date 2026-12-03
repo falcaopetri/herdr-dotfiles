@@ -2,12 +2,14 @@
 // Pure: no Herdr API, so the tab bar (tabs-tasks/names.js) and the sidebar (agent-sidebar/model.js) each get a copy and agree.
 // Copied next to both by integrations/session-goal/patch-*.py.
 
-// terminal address -> goal text (what I typed, not cut). Kept in Herdr's shared state, which survives a restart.
+// goalKey() -> goal text (what I typed, not cut). Kept in Herdr's shared state, which survives a restart.
 export const GOAL_KEY = "session-goal.set";
 // Goals chosen in the launcher for sessions that have no terminal address yet: [{ cwd, goal, at }].
 export const PENDING_KEY = "session-goal.pending";
 // The label herdr-chat puts on the host terminal of a chat opened on a goal (`tab.new {mod: "chat", props: {goal}}`, as Plate does).
 export const GOAL_LABEL = "herdr-chat.goal";
+// herdr-chat's other labels on a chat's host terminal.
+const CHAT_LABEL = "herdr-chat.chat", ROLE_LABEL = "herdr-chat.role";
 export const GOAL_MAX = 40;
 const PENDING_TTL_MS = 120000;
 
@@ -39,15 +41,26 @@ export function resolveTitle({ manual = "", goal = "", auto = "", conversation =
 /** The goal its chat was opened on (the terminal's label), "" for none. */
 export const openedGoal = terminal => oneLine(terminal?.labels?.[GOAL_LABEL]);
 
-/** A session's goal: what was set for its address here ("": cleared by hand), else the one its chat was opened on. */
-export function goalFor(goals, address, terminal) {
-  return has(goals, address) ? String(goals[address] ?? "") : openedGoal(terminal);
+/** What a session's goal is set under: its chat, which outlives its host terminal (restart, reopen), else its address. */
+export function goalKey(address, terminal) {
+  const labels = terminal?.labels;
+  return labels?.[CHAT_LABEL] && labels[ROLE_LABEL] === "host" ? `chat:${labels[CHAT_LABEL]}` : address;
 }
 
-/** The goals with `text` for that address; empty clears it (kept as "" when the chat was opened on one, so that one stays gone). */
+/** A session's goal: what was set for it here ("": cleared by hand), else the one its chat was opened on. */
+export function goalFor(goals, address, terminal) {
+  const key = goalKey(address, terminal);
+  if (has(goals, key)) return String(goals[key] ?? "");
+  // A chat opened on a goal is only ever set under its chat: an entry for its address was another session's.
+  return openedGoal(terminal) || String(goals?.[address] ?? "");
+}
+
+/** The goals with `text` for that session; empty clears it (kept as "" when the chat was opened on one, so that one stays gone). */
 export function editGoal(goals, address, text, terminal) {
   const set = { ...(goals ?? {}) };
-  if (text || openedGoal(terminal)) set[address] = text; else delete set[address];
+  const key = goalKey(address, terminal);
+  delete set[address]; // a chat's goal set by address, before goals went by chat
+  if (text || openedGoal(terminal)) set[key] = text; else delete set[key];
   return set;
 }
 
@@ -85,7 +98,8 @@ export function claimGoals(pending, goals, terminals, now = Date.now()) {
   const list = Array.isArray(pending) ? pending : [];
   if (!list.length) return null;
   const set = { ...(goals ?? {}) };
-  const live = (terminals ?? []).filter(t => t.state === "live" && t.program?.agent && !has(set, t.address) && !openedGoal(t));
+  const live = (terminals ?? []).filter(t => t.state === "live" && t.program?.agent
+    && !has(set, t.address) && !has(set, goalKey(t.address, t)) && !openedGoal(t));
   const cwdOf = t => t.foreground?.cwd ?? t.cwd ?? "";
   const taken = new Set();
   const keep = [];
@@ -94,7 +108,7 @@ export function claimGoals(pending, goals, terminals, now = Date.now()) {
     const hit = live
       .filter(t => !taken.has(t.address) && cwdOf(t) === p.cwd && (t.created_ms ?? 0) >= p.at - 3000)
       .sort((a, b) => (a.created_ms ?? 0) - (b.created_ms ?? 0))[0];
-    if (hit) { taken.add(hit.address); set[hit.address] = p.goal; } else keep.push(p);
+    if (hit) { taken.add(hit.address); set[goalKey(hit.address, hit)] = p.goal; } else keep.push(p);
   }
   return keep.length === list.length && !taken.size ? null : { goals: set, pending: keep };
 }

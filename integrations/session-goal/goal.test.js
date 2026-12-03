@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cutGoal, resolveTitle, goalFor, editGoal, goalOfTab, namedByGoal, claimGoals } from "./goal.js";
+import { cutGoal, resolveTitle, goalKey, goalFor, editGoal, goalOfTab, namedByGoal, claimGoals } from "./goal.js";
 
 test("cutGoal keeps one line and cuts at 40", () => {
   assert.equal(cutGoal("  Revisar\n PR  #12 "), "Revisar PR #12");
@@ -70,4 +70,38 @@ test("claimGoals leaves alone a chat opened on a goal, and one whose goal was cl
   const pending = [{ cwd: "/p", goal: "G", at: 10000 }];
   assert.equal(claimGoals(pending, {}, [term("plate", { "herdr-chat.goal": "P" })], 11000), null);
   assert.equal(claimGoals(pending, { x: "" }, [term("x")], 11000), null);
+});
+
+const host = (address, chat, labels = {}) => ({ address, state: "live", cwd: "/p", created_ms: 10500, program: { agent: true },
+  labels: { "herdr-chat.chat": chat, "herdr-chat.role": "host", ...labels } });
+
+test("a chat's goal, set or cleared here, follows it to a new host terminal", () => {
+  const before = host("a", "c-1", { "herdr-chat.goal": "G" }), after = host("b", "c-1", { "herdr-chat.goal": "G" });
+  const edited = editGoal({}, "a", "mine", before);
+  assert.deepEqual(edited, { "chat:c-1": "mine" });
+  assert.equal(goalFor(edited, "b", after), "mine");
+  assert.equal(goalFor(editGoal(edited, "b", "", after), "c", host("c", "c-1", { "herdr-chat.goal": "G" })), "");
+  const plain = editGoal({}, "a", "set later", host("a", "c-2"));
+  assert.equal(goalFor(plain, "b", host("b", "c-2")), "set later");
+  assert.deepEqual(editGoal(plain, "b", "", host("b", "c-2")), {});
+});
+
+test("goals by address: still read for a chat without an opened goal, never over an opened one, moved on edit", () => {
+  const goals = { a: "older" };
+  assert.equal(goalFor(goals, "a", host("a", "c-1")), "older");
+  assert.equal(goalFor(goals, "a", host("a", "c-1", { "herdr-chat.goal": "G" })), "G");
+  assert.deepEqual(editGoal(goals, "a", "new", host("a", "c-1")), { "chat:c-1": "new" });
+  assert.deepEqual(editGoal(goals, "a", "", host("a", "c-1")), {});
+});
+
+test("goalKey: a sub-agent's terminal or any other one keeps its own address", () => {
+  assert.equal(goalKey("a", host("a", "c-1", { "herdr-chat.role": "subagent" })), "a");
+  assert.equal(goalKey("a", { address: "a" }), "a");
+  assert.equal(goalKey("a", undefined), "a");
+});
+
+test("claimGoals gives a chat's pending goal to the chat", () => {
+  const pending = [{ cwd: "/p", goal: "G", at: 10000 }];
+  assert.deepEqual(claimGoals(pending, {}, [host("a", "c-1")], 11000), { goals: { "chat:c-1": "G" }, pending: [] });
+  assert.equal(claimGoals(pending, { "chat:c-1": "" }, [host("a", "c-1")], 11000), null);
 });
