@@ -84,3 +84,8 @@ fi
 if [[ $HERDR_CHAT = 1 && -f "$APP/mods/chat.orig/session-note.sh" && -d "$APP/mods/chat" ]]; then
   install -m 755 "$APP/mods/chat.orig/session-note.sh" "$APP/mods/chat/session-note.sh"
 fi
+# The PermissionRequest hook points at mods/chat/ask-hook.sh too: a guarded stand-in that runs Shepherdr's script from mods/chat.orig
+# (cards in the Tasks panel, task workers' asks), except for the agents of herdr-chat's own chats.
+if [[ $HERDR_CHAT = 1 && -f "$APP/mods/chat.orig/ask-hook.sh" && -d "$APP/mods/chat" ]]; then
+  install -m 755 "$HERE/integrations/chat-panel/ask-hook.sh" "$APP/mods/chat/ask-hook.sh"
+fi
