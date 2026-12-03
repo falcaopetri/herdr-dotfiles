@@ -50,7 +50,16 @@ fi
 #      sourced in name order; each checks its own conditions. A new patch of this kind needs no edit here.
 for apply in "$HERE"/integrations/*/apply.sh; do
   [[ -f "$apply" ]] || continue
-  source "$apply" || { [[ -n ${KEEP_GOING:-} ]] && FAILED+=("${apply#$HERE/integrations/}") || return 1; }
+  if [[ -n ${KEEP_GOING:-} ]]; then
+    # In a subshell: macOS's bash 3.2 exits on a failure inside a sourced file even under `||`, which ended
+    # check.sh's replay without a word.
+    # A `patch` that fails in there records its name only in the subshell, so a longer FAILED fails the subshell too.
+    n=${#FAILED[@]}
+    set +e; ( set -e; source "$apply"; [[ ${#FAILED[@]} = "$n" ]] ); rc=$?; set -e
+    [[ $rc = 0 ]] || FAILED+=("${apply#$HERE/integrations/}")
+  else
+    source "$apply" || return 1
+  fi
 done
 
 # 4f. agent-sidebar (optional mod): folder headings always, and agent-sidebar.<n> jump commands (cmd+1..9 in shepherdr-files).
@@ -64,9 +73,6 @@ if [[ -f "$APP/mods/agent-sidebar/main.js" ]]; then
   patch agent-sidebar/patch-close.py
   # herdr-chat's hosts outlive their pane (the `mine` branch of the herdr-chat fork): a parked chat's row reopens its chat; a Devin chat is archived by id.
   [[ $HERDR_CHAT = 1 ]] && patch chat-keepalive/patch-sidebar.py
-  # option+1..9 in the launcher starts the Nth program (matches the keystroke, not the typed character).
-  [[ -f "$APP/mods/agent-sidebar/launcher.js" ]] &&
-    patch agent-sidebar/patch-launcher-keys.py
   # With herdr-chat installed (its new-chat mod), a new agent session in an open space is one of its chats.
   [[ -f "$APP/mods/new-chat/mod.json" && -f "$APP/mods/agent-sidebar/launcher.js" ]] &&
     patch agent-sidebar/patch-launcher.py
@@ -79,4 +85,9 @@ fi
 #      mods/chat/session-note.sh ("hook failed: No such file"). Give it Shepherdr's copy (kept in mods/chat.orig).
 if [[ $HERDR_CHAT = 1 && -f "$APP/mods/chat.orig/session-note.sh" && -d "$APP/mods/chat" ]]; then
   install -m 755 "$APP/mods/chat.orig/session-note.sh" "$APP/mods/chat/session-note.sh"
+fi
+# The PermissionRequest hook points at mods/chat/ask-hook.sh too: a guarded stand-in that runs Shepherdr's script from mods/chat.orig
+# (cards in the Tasks panel, task workers' asks), except for the agents of herdr-chat's own chats.
+if [[ $HERDR_CHAT = 1 && -f "$APP/mods/chat.orig/ask-hook.sh" && -d "$APP/mods/chat" ]]; then
+  install -m 755 "$HERE/integrations/chat-panel/ask-hook.sh" "$APP/mods/chat/ask-hook.sh"
 fi

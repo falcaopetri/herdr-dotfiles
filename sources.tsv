@@ -1,10 +1,11 @@
 # Mods from other people's repos: fetched at install time, pinned to a commit, never copied here.
 # mod	repo	path in the repo	commit	license	default|optional
 reopen-tab	mustafaTokmak/herdr-reopen-tab	mods/reopen-tab	9322da9b516b65e5f0f9b03e9e2d123448b05ff9	MIT	default
-file-editor	werlang/herdr-file-editor	mods/file-editor	dca76d006882bfc4f1303bf36ec7ee6cb1cef933	none stated	default
+file-editor	werlang/herdr-file-editor	mods/file-editor	ffec842fc1cfa5d4d7caec19447bf43f4e8c99c8	MIT	default
 desktop-notifications	benjaminsicard/herdr-mods	desktop-notifications/mods/desktop-notifications	134a725692cf35088acc14353bd6e1d1ea5078a6	none stated	default
-agent-sidebar	jeffarese/herdr-agents-sidebar	mods/agent-sidebar	88c609d5f5604c4621f0b1d9e89496d020512b04	MIT	default
+agent-sidebar	jeffarese/herdr-agents-sidebar	mods/agent-sidebar	22406a851d51a3c7d148310447186e67a8b64799	MIT	default
 auto-tabs	longwave/herdr-auto-tabs	mods/auto-tabs	4be0878452829468dc701015bf53f82559f72ed4	none stated	default
 tmux-prefix	herdrdev/herdr-layout-examples	tmux-prefix/mods/tmux-prefix	0ec967640bf854ffb839e9af06c1e0c328bc9815	none stated	default
 preview-plus	linziyanleo/herdr-mods	preview-plus/mods/preview-plus	06f15555b087cf88af21f00d9805fb71985e1171	MIT (bundle includes elkjs EPL-2.0)	optional
 better-search	munza/herdr-mods	better-search/mods/better-search	35425e69d48523e8d90cfb7611524b0af8827e24	Apache-2.0	optional
+usage-limits	nozikov/herdr-usage-limits	mods/usage-limits	326dceb5f45c98e1215f990d90d9a16ef16832bd	MIT	default

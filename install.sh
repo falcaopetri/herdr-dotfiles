@@ -132,12 +132,22 @@ if [[ -f "$APP/layouts/shepherdr.json" && -d "$APP/mods/file-editor" ]]; then
   backup layouts/shepherdr-files.json; backup keys.json
   # Also swaps the sidebar's Spaces list (spaces-chat) for my space-tree (each space with its agents and terminals under it), and docks desktop-notifications (0px block): the top node is wrapped in a column and its root-only keys move up to it.
   sb=space-tree; [[ -d "$APP/mods/agent-sidebar" ]] && sb=agent-sidebar   # jeffarese's sidebar (borrowed, patched in 4f) when present, else my space-tree
-  jq --arg sb "$sb" '(.. | objects | select(.id? == "files" and .type? == "block") | .content.mod) = "file-editor"
+  # Claude's 5-hour and weekly quota (borrowed usage-limits mod) shares the status row. The block starts with every other provider
+  # off, so the mod's one key-file reader (OpenCode Go) never runs, and with the card's session section off, so it opens no
+  # session log; its gear turns them on, and the saved choice then wins. A pin bump must re-read the mod's provider list: a new
+  # provider would start on.
+  usage=false; [[ -f "$APP/mods/usage-limits/mod.json" ]] && usage=true
+  jq --arg sb "$sb" --argjson usage "$usage" '(.. | objects | select(.id? == "files" and .type? == "block") | .content.mod) = "file-editor"
       | ["titlebar","traffic_lights","terminal_padding","background","preview","terminal_menu","toast","theme","colors","font","font_size","ui_font","terminal_opacity"] as $rk
       | with_entries(select(.key as $k | $rk | index($k))) + {id: "frame", type: "column", children: [
           with_entries(select(.key as $k | ($rk | index($k)) | not)),
           {id: "notifications", type: "block", content: {mod: "desktop-notifications"}, size: {px: 0}}]}
-      | (.. | objects | select(.id? == "spaces" and .type? == "block") | .content.mod) = $sb' \
+      | (.. | objects | select(.id? == "spaces" and .type? == "block") | .content.mod) = $sb
+      | ["codex","agy","opencode","opencode-go","pi"] as $off
+      | if $usage then (.. | objects | select(.id? == "status" and .type? == "block")) |= {id: "status-row", type: "row", size: .size, resizable: false, children: [
+          . + {size: {weight: 1}},
+          {id: "usage-limits", type: "block", size: {weight: 2.2}, min: 130, content: {mod: "usage-limits",
+             props: {hidden: $off, panelHidden: ($off + ["session"]), spendOnBar: {opencode: false, pi: false}}}}]} else . end' \
     "$APP/layouts/shepherdr.json" > "$APP/layouts/shepherdr-files.json.tmp" && mv "$APP/layouts/shepherdr-files.json.tmp" "$APP/layouts/shepherdr-files.json"
   jq --slurpfile mine "$HERE/keys.json" '."layout:shepherdr-files" = ((."layout:shepherdr" // {}) + ($mine[0]["layout:shepherdr"] // {}) + ($mine[0]["layout:shepherdr-files"] // {}))' \
     "$APP/keys.json" > "$APP/keys.json.tmp" && mv "$APP/keys.json.tmp" "$APP/keys.json"

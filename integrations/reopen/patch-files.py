@@ -59,16 +59,17 @@ VIEWER = [
      '}\n'
      'import {\n  splitPathInfo,\n'),
     ("    const { root, file } = normalizeTabTarget(p);\n",
-     "    this.reopenNote = new TabNote(\"file-editor\", localStorage, spaces() || [], panes() || [], Date.now());\n"
+     # An editor retained inside file-editor's tab group is no Herdr tab: no note for it.
+     "    this.reopenNote = this.groupTab ? null : new TabNote(\"file-editor\", localStorage, spaces() || [], panes() || [], Date.now());\n"
      "    const { root, file } = normalizeTabTarget(p);\n"),
-    ("  async close(_cx) {\n    this.closed = true;\n",
-     "  async close(_cx) {\n"
+    ("  async close(_cx) {\n    if (this.group) {\n      this.group.release();\n      return;\n    }\n    this.closed = true;\n",
+     "  async close(_cx) {\n    if (this.group) {\n      this.group.release();\n      return;\n    }\n"
      "    const kept = this.reopenNote?.close(shared(KEY), shared(DROPPED), { folder: this.root, file: this.file, ...(this.on ? { on: this.on } : {}) }, spaces() || [], Date.now());\n"
      "    if (kept) setShared(KEY, kept);\n"
      "    this.closed = true;\n"),
     # Painted, so on screen: the only moment the tab on screen is known to be this view's. A wrapper, so no anchor inside.
-    ("  render(cx) {\n    if (this.tabMode) {\n      return this.renderFileTab(cx);\n",
-     "  render(cx) {\n    if (this.tabMode) {\n"
+    ("    if (this.tabMode) {\n      return this.renderFileTab(cx);\n",
+     "    if (this.tabMode) {\n"
      "      return v_flex().id(\"reopen-paint\").size_full().min_h(0).min_w(0)\n"
      "        .on_size_change(() => this.reopenNote?.painted(spaces() || [], panes() || []))\n"
      "        .child(this.renderFileTab(cx));\n"),
