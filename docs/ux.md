@@ -44,6 +44,7 @@ Last reviewed against: herdr-chat 0.7.0+ (fork branch `mine` at `ab0baec`, on Ch
 |---|---|---|---|
 | Devin as a chat provider (its `<ref_file>` tags drawn as links) | fork | branch `feat/devin-provider` of the fork, merged into `mine`; PR ChmaraX/herdr-chat#80 | upstream merges it (it already took Antigravity's the same way) |
 | The chat scrolls evenly at any zoom | upstream | #42 (0.6.0); my `chat-scroll` patch was dropped 2026-11-27; checked at another zoom, ok | |
+| The timeline does not jump between two steps of a streaming run (HD-9) | fork | branch `feat/stream-jump`, in `mine` (ed6904a); not yet checked in the window | upstream fixes it |
 | Prompt cache warm/cold chip in the footer | fork | branch `feat/cache-chip` of the fork, merged into `mine` (ticket 13), draft PR ChmaraX/herdr-chat#81; Devin's 5 min is a commit only in `mine`. The countdown starts at the last request: tool time is not added, thinking before the reply counts; not yet checked with a real Devin | upstream merges the PR (then the branch vanishes at the next rebase) |
 | A long message from an extension (a subagent's hand-back) folds into a card, and scrolls without flicker when open | fork | branch `feat/long-user-text`, cherry-picked into `mine`; draft PR ChmaraX/herdr-chat#90 | upstream merges the PR |
 | A card that grows with its top off screen ("Show all") grows downward | fork | branch `feat/grow-down`, cherry-picked into `mine`; draft PR ChmaraX/herdr-chat#91 | upstream merges the PR |
