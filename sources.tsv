@@ -8,3 +8,4 @@ auto-tabs	longwave/herdr-auto-tabs	mods/auto-tabs	4be0878452829468dc701015bf53f8
 tmux-prefix	herdrdev/herdr-layout-examples	tmux-prefix/mods/tmux-prefix	0ec967640bf854ffb839e9af06c1e0c328bc9815	none stated	default
 preview-plus	linziyanleo/herdr-mods	preview-plus/mods/preview-plus	06f15555b087cf88af21f00d9805fb71985e1171	MIT (bundle includes elkjs EPL-2.0)	optional
 better-search	munza/herdr-mods	better-search/mods/better-search	35425e69d48523e8d90cfb7611524b0af8827e24	Apache-2.0	optional
+usage-limits	nozikov/herdr-usage-limits	mods/usage-limits	326dceb5f45c98e1215f990d90d9a16ef16832bd	MIT	default
