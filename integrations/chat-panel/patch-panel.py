@@ -3,9 +3,10 @@
 {panel: true} (the thread) and {panel: true, head: true} (its header), no chat id. herdr-chat ignored them: the block became
 chat "c-unknown" with the default provider and "Connecting... (waiting for the chat's tab)" forever.
 With this patch a view mounted with `panel: true` hands over to Shepherdr's original chat mod (mods/chat.orig, kept aside
-while herdr-chat is installed), copied to mods/chat/shepherdr/ (a mod may not import from outside its own folder): main.js imports its class, init() makes it as a nested entity (it reads the same block
-props, so it builds its own PanelHost, head or body), render() draws it, close() closes it. Nothing else of herdr-chat's runs
-for that block (no registry entry, no log). Every other use of `chat` stays herdr-chat's.
+while herdr-chat is installed), copied to mods/chat/shepherdr/ (a mod may not import from outside its own folder): main.js imports its class, init() makes a plain instance and runs its init() (it reads the same
+block props, so it builds its own PanelHost, head or body), render() and close() call its own. It must not be a nested entity
+(cx.new): Herdr redraws the block's view when shared state changes, not a view inside it, so the panel kept the first task picked
+in the Tasks list. Nothing else of herdr-chat's runs for that block (no registry entry, no log). Every other use of `chat` stays herdr-chat's.
 Anchored edits, all-or-nothing: if an anchor is missing or duplicated, nothing is changed and the patch must be updated.
 Idempotent; re-applied by install.sh (only while herdr-chat is installed). Needs mods/chat.orig/main.js.
 Usage: patch-panel.py <app home>"""
@@ -28,8 +29,10 @@ IMP_NEW = IMP + '// Patched by herdr-dotfiles (chat-panel): the Tasks panel (pro
 INIT = '''    this.chat = chatIdOf(p) ?? "c-unknown";
 '''
 INIT_NEW = '''    if (p.panel === true && !p.inner) {
-      // The Tasks panel's thread / header (layout blocks, no chat id): Shepherdr's own chat draws them.
-      this.orig = cx.new(OrigChat, {});
+      // The Tasks panel's thread / header (layout blocks, no chat id): Shepherdr's own chat draws them, as part of this
+      // view. As a nested entity it was not redrawn when the Tasks list picked another task ("tasks.thread").
+      this.orig = new OrigChat();
+      this.orig.init({}, cx);
       return;
     }
 ''' + INIT
@@ -37,7 +40,7 @@ RENDER = '''  render(cx) {
     if (this.viewer) return this.viewer.render(cx);
 '''
 RENDER_NEW = '''  render(cx) {
-    if (this.orig) return div().size_full().min_h(0).child(this.orig);
+    if (this.orig) return this.orig.render(cx);
     if (this.viewer) return this.viewer.render(cx);
 '''
 CLOSE = '''  close() {
