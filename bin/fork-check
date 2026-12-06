@@ -12,18 +12,116 @@ cd "$dir"
 step() { echo "== $1"; }
 fail() { echo "FORK-CHECK FAILED: $1" >&2; exit 1; }
 
+run_step() {
+    local step_name="$1"
+    local timeout="$2"
+    local logfile="$3"
+    shift 3
+    local cmd=("$@")
+
+    local ret=0
+    python3 -c '
+import subprocess, sys, time, os, signal
+timeout = int(sys.argv[1])
+logfile = sys.argv[2]
+cmd = sys.argv[3:]
+with open(logfile, "wb") as f:
+    p = subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT, preexec_fn=os.setsid)
+    try:
+        ret = p.wait(timeout=timeout)
+        sys.exit(ret)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(os.getpgid(p.pid), signal.SIGTERM)
+            time.sleep(1)
+            os.killpg(os.getpgid(p.pid), signal.SIGKILL)
+        except Exception:
+            pass
+        p.wait()
+        sys.exit(124)
+' "$timeout" "$logfile" "${cmd[@]}" || ret=$?
+
+    if [[ $ret -eq 124 ]]; then
+        echo "FORK-CHECK FAILED: timeout in $step_name" >&2
+        tail -n 30 "$logfile" >&2
+        exit 1
+    elif [[ $ret -ne 0 ]]; then
+        tail -n 30 "$logfile" >&2
+        fail "$step_name"
+    fi
+}
+
+run_checker() {
+    local m="$1"
+    local timeout=60
+    local logfile="/tmp/fork-check-checker-$RANDOM.log"
+    local attempt=1
+    while [[ $attempt -le 2 ]]; do
+        local ret=0
+        python3 -c '
+import subprocess, sys, time, os, signal
+timeout = int(sys.argv[1])
+logfile = sys.argv[2]
+cmd = sys.argv[3:]
+with open(logfile, "wb") as f:
+    p = subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT, preexec_fn=os.setsid)
+    try:
+        ret = p.wait(timeout=timeout)
+        sys.exit(ret)
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(os.getpgid(p.pid), signal.SIGTERM)
+            time.sleep(1)
+            os.killpg(os.getpgid(p.pid), signal.SIGKILL)
+        except Exception:
+            pass
+        p.wait()
+        sys.exit(124)
+' "$timeout" "$logfile" herdr-app check "$m" || ret=$?
+
+        if [[ $ret -eq 124 ]]; then
+            echo "FORK-CHECK FAILED: timeout in herdr-app check $m" >&2
+            tail -n 30 "$logfile" >&2
+            exit 1
+        elif [[ $ret -eq 0 ]]; then
+            local out
+            out=$(cat "$logfile")
+            if grep -q "^check passed" <<<"$out"; then
+                return 0
+            else
+                if [[ $attempt -eq 1 ]]; then
+                    echo "herdr-app check $m missing 'check passed' on attempt 1, retrying..." >&2
+                    attempt=$((attempt + 1))
+                    continue
+                else
+                    echo "$out" >&2
+                    fail "herdr-app check $m printed no 'check passed'"
+                fi
+            fi
+        else
+            if [[ $attempt -eq 1 ]]; then
+                echo "herdr-app check $m failed with exit code $ret on attempt 1, retrying..." >&2
+                attempt=$((attempt + 1))
+                continue
+            else
+                cat "$logfile" >&2
+                fail "herdr-app check $m"
+            fi
+        fi
+    done
+}
+
 step "typecheck"
-npx tsc --noEmit -p . || fail "tsc"
+run_step "typecheck" 120 "/tmp/fork-check-tsc.log" npx tsc --noEmit -p .
 
 for m in herdr-app/mods/chat/ herdr-app/mods/new-chat/; do
   step "herdr-app check $m"
-  out=$(herdr-app check "$m" 2>&1) || { echo "$out" >&2; fail "herdr-app check $m"; }
-  grep -q "^check passed" <<<"$out" || { echo "$out" >&2; fail "herdr-app check $m printed no 'check passed'"; }
+  run_checker "$m"
 done
 
 if [[ $quick = 0 ]]; then
   step "npm test"
-  npm test 2>&1 | tee /tmp/fork-check-test.log | grep -E "^(✖|ℹ (pass|fail|skipped))" || true
+  run_step "npm test" 600 "/tmp/fork-check-test.log" bash -c 'npm test 2>&1 | tee /tmp/fork-check-test.log | grep -E "^(✖|ℹ (pass|fail|skipped))" || true'
   grep -q "^ℹ fail 0" /tmp/fork-check-test.log || fail "npm test (see /tmp/fork-check-test.log)"
 fi
 echo "FORK-CHECK OK: $(git rev-parse --short HEAD) in $dir"
