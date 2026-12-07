@@ -2,8 +2,9 @@
 """Lets herdr-chat's `chat` mod open Shepherdr's Assistant tab. Shepherdr's coordinator opens it with
 `tab.new {mod: "chat", props: {role: "coordinator", template, space, folder, slot, settings}}`; herdr-chat only knows
 `{chat, provider, cwd}`, so it became chat "c-unknown", never found its pane and sat on "Connecting… (waiting for the
-chat's tab)". With this patch the chat id is derived from `slot` (stable, so a reopened tab keeps its history), the folder
-is `folder` and the agent is `settings.agent`. Idempotent; re-applied by install.sh (only while herdr-chat is installed).
+chat's tab)". With this patch the chat id is derived from `slot` (stable, so a reopened tab keeps its history). The agent,
+model and folder (`settings.agent`, `settings.model`, `folder`) are read by herdr-chat's own openingOf() (fork commit d568835), so
+they are not patched here. Idempotent; re-applied by install.sh (only while herdr-chat is installed).
 Usage: patch-assistant.py <app home>"""
 import pathlib, sys
 
@@ -40,8 +41,6 @@ edit("hostpane.js", [
 edit("main.js", [
     ("PROVIDER_NAMES, alpha,", "PROVIDER_NAMES, chatIdOf, alpha,"),
     ('this.chat = p.chat ?? "c-unknown";', 'this.chat = chatIdOf(p) ?? "c-unknown";'),
-    ("this.provider = p.provider ?? null;", "this.provider = p.provider ?? (PROVIDERS.includes(p.settings?.agent) ? p.settings.agent : null);"),
-    ("this.cwd = p.cwd || null;", "this.cwd = p.cwd || p.folder || null;"),
     ("this.docPanes.filter((x) => x.props?.chat === this.chat)", "this.docPanes.filter((x) => chatIdOf(x.props) === this.chat)"),
     ("this.docPanes.map((x) => x.props?.chat)", "this.docPanes.map((x) => chatIdOf(x.props))"),
 ])

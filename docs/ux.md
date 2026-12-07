@@ -11,7 +11,7 @@ Status:
 - **PR?**: a patch that is generic enough to offer upstream.
 - **mine**: my own mod or a key in `keys.json`, nothing upstream to track.
 
-Last reviewed against: herdr-chat 0.7.0+ (fork branch `mine` at `ab0baec`, on ChmaraX `c9dda7d`), agent-sidebar `88c609d`, file-editor 0.4.0, preview-plus `06f1555`, better-search `35425e6`, Shepherdr `68be781` (2026-11-28), pele 1.13.0 (`pele.pin`).
+Last reviewed against: herdr-chat 0.7.0+ (fork branch `mine` at `d568835`, on ChmaraX `c9dda7d`), agent-sidebar `88c609d`, file-editor 0.4.0, preview-plus `06f1555`, better-search `35425e6`, Shepherdr `68be781` (2026-11-28), pele 1.13.0 (`pele.pin`).
 
 ## Sessions sidebar (agent-sidebar)
 
@@ -56,6 +56,7 @@ Last reviewed against: herdr-chat 0.7.0+ (fork branch `mine` at `ab0baec`, on Ch
 | The end of a compaction shows as a new row; the bottom pill says "New messages" when something arrived while scrolled up | fork | branch `feat/new-below-compact-end`, cherry-picked into `mine`; not yet checked in the window | upstream does both |
 | File paths in messages open in the file viewer; Devin's `<ref_file>` tags too | fork | a commit of `mine` (the tags: `feat/devin-provider`) (tickets 08, 09) | upstream links files, or the viewer has an API |
 | Shepherdr's Tasks panel and Assistant work with herdr-chat's `chat` | patch | `chat-panel/`, `assistant/` (ticket 15) | never, while I use both |
+| Shepherdr's Assistant counts as the space's Assistant: its host is labeled `herdr.role=coordinator` (news and `herdr-task assistants` find it), and its agent, model and folder come from its settings (HD-14) | fork | a commit of `mine` (d3082d0, d568835): `assistant.js`, `keepHostHidden`, the registry's `role`/`space`/`slot`; `assistant/patch-assistant.py` keeps only the slot chat id | never, while I use Shepherdr's Assistant; not yet checked in the window |
 | Select text in a message and reply with it; accumulate replies, each with its own comment, sent numbered | fork | a commit of `mine` (tickets 11, 12; built on `TextView.on_selection_change`, not the clipboard of `d8b7aee`); not yet checked in the window | **PR?** upstream request |
 | A closed chat tab comes back as a chat | patch | `reopen/patch-chat.py` (+ `chat-keepalive/patch-reopen.py`: un-archives Devin) | never |
 | Agents start as chats from the `+` of the tab bar | patch | `new-menu/` | |
