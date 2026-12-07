@@ -19,7 +19,7 @@ A change belongs in a `feat/*` branch when ChmaraX could take it as it is: nothi
 
 ## Verify before every push
 
-`bin/fork-check [worktree]` (add `--quick` to skip `npm test`). It prints `FORK-CHECK OK` or `FORK-CHECK FAILED`; read that line, never a filtered tail of the steps.
+`bin/fork-check [worktree]` (add `--quick` to skip `npm test`). It prints `FORK-CHECK OK` or `FORK-CHECK FAILED`; read that line, never a filtered tail of the steps. Each step has a timeout (`FORK_CHECK_T_TYPECHECK` 120s, `FORK_CHECK_T_CHECKER` 60s per attempt, `FORK_CHECK_T_TEST` 600s); a timeout prints the step's log tail and `FORK-CHECK FAILED: timeout in <step>`. A `herdr-app check` that does not connect is retried once.
 - `herdr-app check` runs on `chat` and `new-chat` only: `chat-agents` and `chat-menu` need files the installer generates.
 - Run one test file per `node --test` call: two Devin test files in one call hang their hosts.
 - macOS `sed -i` needs `-i ''`. Edit source text with a short Python script that asserts each anchor matches once.
