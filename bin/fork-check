@@ -2,28 +2,142 @@
 # Checks a herdr-chat fork worktree before it is pushed: typecheck, `herdr-app check` of the mods the repo can check on their
 # own (chat, new-chat; chat-agents and chat-menu need files the installer generates), then the host suite.
 # Fails loud on the first step that does not pass, and ends with one line either way. Never filter its output.
+# Every step has a timeout: a step that runs past it ends the check with the last lines of that step's log and, as the
+# last line, `FORK-CHECK FAILED: timeout in <step>`. A herdr-app checker that does not connect is retried once.
 # Usage: bin/fork-check [worktree] [--quick]     (default: the current folder; --quick skips `npm test`, minutes)
+# Timeouts in seconds, overridable: FORK_CHECK_T_TYPECHECK (120), FORK_CHECK_T_CHECKER (60 per attempt), FORK_CHECK_T_TEST (600).
 set -euo pipefail
 dir="$PWD"; quick=0
 for a in "$@"; do case "$a" in --quick) quick=1 ;; *) dir="$a" ;; esac; done
 cd "$dir"
 [[ -f herdr-app/mods/chat/mod.json && -f package.json ]] || { echo "fork-check: $dir is not a herdr-chat worktree" >&2; exit 2; }
 [[ -e node_modules ]] || { echo "fork-check: no node_modules in $dir (npm ci, or link another worktree's)" >&2; exit 2; }
+
+T_TYPECHECK="${FORK_CHECK_T_TYPECHECK:-120}"
+T_CHECKER="${FORK_CHECK_T_CHECKER:-60}"
+T_TEST="${FORK_CHECK_T_TEST:-600}"
+for t in "$T_TYPECHECK" "$T_CHECKER" "$T_TEST"; do
+    [[ $t =~ ^[1-9][0-9]*$ ]] || { echo "fork-check: timeouts must be whole seconds, got '$t'" >&2; exit 2; }
+done
+
+# One log directory per run, so two runs (or a leftover file) never read each other's logs. Kept on failure, for reading.
+logdir="$(mktemp -d "${TMPDIR:-/tmp}/fork-check.XXXXXX")"
 step() { echo "== $1"; }
-fail() { echo "FORK-CHECK FAILED: $1" >&2; exit 1; }
+# fail <line>: the FORK-CHECK FAILED line goes last, after whatever was printed before it.
+fail() { echo "(logs: $logdir)" >&2; echo "FORK-CHECK FAILED: $1" >&2; exit 1; }
+
+# run_timed <seconds> <logfile> <cmd...>: runs cmd with stdout and stderr into logfile, in its own process group.
+# At the deadline the whole group gets SIGTERM, then SIGKILL, and the exit status is 124 (as timeout(1) does). If this
+# script itself is interrupted (Ctrl-C, SIGTERM, SIGHUP), the group is killed before the script exits.
+# A command killed by a signal exits 128+signal, as a shell reports it.
+run_timed() {
+    local secs="$1" log="$2"
+    shift 2
+    python3 -c '
+import subprocess, sys, time, os, signal
+secs = int(sys.argv[1])
+log = sys.argv[2]
+cmd = sys.argv[3:]
+p = None
+def interrupted(signum, frame):
+    if p is not None:
+        try:
+            os.killpg(p.pid, signal.SIGKILL)
+        except OSError:
+            pass
+    os._exit(128 + signum)
+for s in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+    signal.signal(s, interrupted)
+with open(log, "wb") as f:
+    p = subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT, preexec_fn=os.setsid)
+    def kill_group(first_sig):
+        for sig in (first_sig, signal.SIGKILL):
+            try:
+                os.killpg(p.pid, sig)
+            except OSError:
+                pass
+            if sig == signal.SIGTERM:
+                time.sleep(1)
+    # Poll rather than wait: if the calling shell is killed outright (SIGTERM does that to bash at once), this
+    # process is re-parented, and then the command group is killed too.
+    ppid = os.getppid()
+    deadline = time.time() + secs
+    while True:
+        ret = p.poll()
+        if ret is not None:
+            sys.exit(ret if ret >= 0 else 128 - ret)
+        if os.getppid() != ppid:
+            kill_group(signal.SIGKILL)
+            p.wait()
+            sys.exit(143)
+        if time.time() >= deadline:
+            kill_group(signal.SIGTERM)
+            p.wait()
+            sys.exit(124)
+        time.sleep(0.2)
+' "$secs" "$log" "$@"
+}
+
+# run_step <name> <seconds> <logfile> <cmd...>: a non-zero exit or a timeout ends the check, with the log's last lines.
+run_step() {
+    local name="$1" secs="$2" log="$3"
+    shift 3
+    local ret=0
+    run_timed "$secs" "$log" "$@" || ret=$?
+    if [[ $ret -eq 124 ]]; then
+        echo "last lines of $log:" >&2
+        tail -n 30 "$log" >&2
+        fail "timeout in $name (after ${secs}s)"
+    elif [[ $ret -ne 0 ]]; then
+        echo "last lines of $log:" >&2
+        tail -n 30 "$log" >&2
+        fail "$name (exit $ret)"
+    fi
+}
+
+# run_checker <mod folder>: `herdr-app check` must exit 0 and print 'check passed'. A checker that does not connect
+# (its log says so, or it hits the timeout) is retried once; any other failure ends the check at once.
+run_checker() {
+    local m="$1" attempt ret log
+    for attempt in 1 2; do
+        log="$logdir/checker-$(basename "$m")-$attempt.log"
+        ret=0
+        run_timed "$T_CHECKER" "$log" herdr-app check "$m" || ret=$?
+        if [[ $ret -eq 0 ]] && grep -q "^check passed" "$log"; then
+            return 0
+        fi
+        if [[ $ret -eq 124 ]] || grep -q "did not connect" "$log"; then
+            if [[ $attempt -eq 1 ]]; then
+                echo "herdr-app check $m did not connect (exit $ret); retrying once" >&2
+                continue
+            fi
+            echo "last lines of $log:" >&2
+            tail -n 30 "$log" >&2
+            if [[ $ret -eq 124 ]]; then
+                fail "timeout in herdr-app check $m (after ${T_CHECKER}s, attempt 2)"
+            fi
+            fail "herdr-app check $m did not connect (attempt 2)"
+        fi
+        echo "last lines of $log:" >&2
+        tail -n 30 "$log" >&2
+        fail "herdr-app check $m (exit $ret, no 'check passed')"
+    done
+}
 
 step "typecheck"
-npx tsc --noEmit -p . || fail "tsc"
+run_step "typecheck" "$T_TYPECHECK" "$logdir/typecheck.log" npx tsc --noEmit -p .
 
 for m in herdr-app/mods/chat/ herdr-app/mods/new-chat/; do
   step "herdr-app check $m"
-  out=$(herdr-app check "$m" 2>&1) || { echo "$out" >&2; fail "herdr-app check $m"; }
-  grep -q "^check passed" <<<"$out" || { echo "$out" >&2; fail "herdr-app check $m printed no 'check passed'"; }
+  run_checker "$m"
 done
 
 if [[ $quick = 0 ]]; then
   step "npm test"
-  npm test 2>&1 | tee /tmp/fork-check-test.log | grep -E "^(✖|ℹ (pass|fail|skipped))" || true
-  grep -q "^ℹ fail 0" /tmp/fork-check-test.log || fail "npm test (see /tmp/fork-check-test.log)"
+  log="$logdir/npm-test.log"
+  run_step "npm test" "$T_TEST" "$log" npm test
+  grep -q "^ℹ fail 0" "$log" || { tail -n 30 "$log" >&2; fail "npm test: no 'ℹ fail 0' line"; }
+  tail -n 12 "$log"
 fi
+rm -rf "$logdir"
 echo "FORK-CHECK OK: $(git rev-parse --short HEAD) in $dir"
