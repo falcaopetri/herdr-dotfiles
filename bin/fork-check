@@ -2,117 +2,99 @@
 # Checks a herdr-chat fork worktree before it is pushed: typecheck, `herdr-app check` of the mods the repo can check on their
 # own (chat, new-chat; chat-agents and chat-menu need files the installer generates), then the host suite.
 # Fails loud on the first step that does not pass, and ends with one line either way. Never filter its output.
+# Every step has a timeout: a step that runs past it ends the check with `FORK-CHECK FAILED: timeout in <step>` and the
+# last lines of that step's log. A herdr-app checker that does not connect (fails or times out) is retried once.
 # Usage: bin/fork-check [worktree] [--quick]     (default: the current folder; --quick skips `npm test`, minutes)
+# Timeouts in seconds, overridable: FORK_CHECK_T_TYPECHECK (120), FORK_CHECK_T_CHECKER (60 per attempt), FORK_CHECK_T_TEST (600).
 set -euo pipefail
 dir="$PWD"; quick=0
 for a in "$@"; do case "$a" in --quick) quick=1 ;; *) dir="$a" ;; esac; done
 cd "$dir"
 [[ -f herdr-app/mods/chat/mod.json && -f package.json ]] || { echo "fork-check: $dir is not a herdr-chat worktree" >&2; exit 2; }
 [[ -e node_modules ]] || { echo "fork-check: no node_modules in $dir (npm ci, or link another worktree's)" >&2; exit 2; }
+
+T_TYPECHECK="${FORK_CHECK_T_TYPECHECK:-120}"
+T_CHECKER="${FORK_CHECK_T_CHECKER:-60}"
+T_TEST="${FORK_CHECK_T_TEST:-600}"
+
+# One log directory per run, so two runs (or a leftover file) never read each other's logs.
+logdir="$(mktemp -d "${TMPDIR:-/tmp}/fork-check.XXXXXX")"
 step() { echo "== $1"; }
-fail() { echo "FORK-CHECK FAILED: $1" >&2; exit 1; }
+fail() { echo "FORK-CHECK FAILED: $1" >&2; echo "(logs: $logdir)" >&2; exit 1; }
 
-run_step() {
-    local step_name="$1"
-    local timeout="$2"
-    local logfile="$3"
-    shift 3
-    local cmd=("$@")
-
-    local ret=0
+# run_timed <seconds> <logfile> <cmd...>: runs cmd with stdout and stderr into logfile, in its own process group.
+# At the deadline the whole group gets SIGTERM, then SIGKILL, and the exit status is 124 (as timeout(1) does).
+run_timed() {
+    local secs="$1" log="$2"
+    shift 2
     python3 -c '
 import subprocess, sys, time, os, signal
-timeout = int(sys.argv[1])
-logfile = sys.argv[2]
+secs = int(sys.argv[1])
+log = sys.argv[2]
 cmd = sys.argv[3:]
-with open(logfile, "wb") as f:
+with open(log, "wb") as f:
     p = subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT, preexec_fn=os.setsid)
     try:
-        ret = p.wait(timeout=timeout)
-        sys.exit(ret)
+        sys.exit(p.wait(timeout=secs))
     except subprocess.TimeoutExpired:
-        try:
-            os.killpg(os.getpgid(p.pid), signal.SIGTERM)
-            time.sleep(1)
-            os.killpg(os.getpgid(p.pid), signal.SIGKILL)
-        except Exception:
-            pass
+        for sig in (signal.SIGTERM, signal.SIGKILL):
+            try:
+                os.killpg(p.pid, sig)
+            except OSError:
+                pass
+            if sig == signal.SIGTERM:
+                time.sleep(1)
         p.wait()
         sys.exit(124)
-' "$timeout" "$logfile" "${cmd[@]}" || ret=$?
+' "$secs" "$log" "$@"
+}
 
+# run_step <name> <seconds> <logfile> <cmd...>: a non-zero exit or a timeout ends the check, with the log's last lines.
+run_step() {
+    local name="$1" secs="$2" log="$3"
+    shift 3
+    local ret=0
+    run_timed "$secs" "$log" "$@" || ret=$?
     if [[ $ret -eq 124 ]]; then
-        echo "FORK-CHECK FAILED: timeout in $step_name" >&2
-        tail -n 30 "$logfile" >&2
+        echo "FORK-CHECK FAILED: timeout in $name (after ${secs}s)" >&2
+        echo "last lines of $log:" >&2
+        tail -n 30 "$log" >&2
         exit 1
     elif [[ $ret -ne 0 ]]; then
-        tail -n 30 "$logfile" >&2
-        fail "$step_name"
+        echo "last lines of $log:" >&2
+        tail -n 30 "$log" >&2
+        fail "$name (exit $ret)"
     fi
 }
 
+# run_checker <mod folder>: `herdr-app check` must exit 0 and print 'check passed'. A checker that does not connect
+# (non-zero exit or timeout) is retried once; a second failure ends the check.
 run_checker() {
-    local m="$1"
-    local timeout=60
-    local logfile="/tmp/fork-check-checker-$RANDOM.log"
-    local attempt=1
-    while [[ $attempt -le 2 ]]; do
-        local ret=0
-        python3 -c '
-import subprocess, sys, time, os, signal
-timeout = int(sys.argv[1])
-logfile = sys.argv[2]
-cmd = sys.argv[3:]
-with open(logfile, "wb") as f:
-    p = subprocess.Popen(cmd, stdout=f, stderr=subprocess.STDOUT, preexec_fn=os.setsid)
-    try:
-        ret = p.wait(timeout=timeout)
-        sys.exit(ret)
-    except subprocess.TimeoutExpired:
-        try:
-            os.killpg(os.getpgid(p.pid), signal.SIGTERM)
-            time.sleep(1)
-            os.killpg(os.getpgid(p.pid), signal.SIGKILL)
-        except Exception:
-            pass
-        p.wait()
-        sys.exit(124)
-' "$timeout" "$logfile" herdr-app check "$m" || ret=$?
-
-        if [[ $ret -eq 124 ]]; then
-            echo "FORK-CHECK FAILED: timeout in herdr-app check $m" >&2
-            tail -n 30 "$logfile" >&2
-            exit 1
-        elif [[ $ret -eq 0 ]]; then
-            local out
-            out=$(cat "$logfile")
-            if grep -q "^check passed" <<<"$out"; then
-                return 0
-            else
-                if [[ $attempt -eq 1 ]]; then
-                    echo "herdr-app check $m missing 'check passed' on attempt 1, retrying..." >&2
-                    attempt=$((attempt + 1))
-                    continue
-                else
-                    echo "$out" >&2
-                    fail "herdr-app check $m printed no 'check passed'"
-                fi
-            fi
-        else
-            if [[ $attempt -eq 1 ]]; then
-                echo "herdr-app check $m failed with exit code $ret on attempt 1, retrying..." >&2
-                attempt=$((attempt + 1))
-                continue
-            else
-                cat "$logfile" >&2
-                fail "herdr-app check $m"
-            fi
+    local m="$1" attempt ret log
+    for attempt in 1 2; do
+        log="$logdir/checker-$(basename "$m")-$attempt.log"
+        ret=0
+        run_timed "$T_CHECKER" "$log" herdr-app check "$m" || ret=$?
+        if [[ $ret -eq 0 ]] && grep -q "^check passed" "$log"; then
+            return 0
         fi
+        if [[ $attempt -eq 1 ]]; then
+            echo "herdr-app check $m: exit $ret, no 'check passed' line; retrying once" >&2
+            continue
+        fi
+        echo "last lines of $log:" >&2
+        tail -n 30 "$log" >&2
+        if [[ $ret -eq 124 ]]; then
+            echo "FORK-CHECK FAILED: timeout in herdr-app check $m (after ${T_CHECKER}s, attempt 2)" >&2
+            echo "(logs: $logdir)" >&2
+            exit 1
+        fi
+        fail "herdr-app check $m (exit $ret, attempt 2)"
     done
 }
 
 step "typecheck"
-run_step "typecheck" 120 "/tmp/fork-check-tsc.log" npx tsc --noEmit -p .
+run_step "typecheck" "$T_TYPECHECK" "$logdir/typecheck.log" npx tsc --noEmit -p .
 
 for m in herdr-app/mods/chat/ herdr-app/mods/new-chat/; do
   step "herdr-app check $m"
@@ -121,7 +103,9 @@ done
 
 if [[ $quick = 0 ]]; then
   step "npm test"
-  run_step "npm test" 600 "/tmp/fork-check-test.log" bash -c 'npm test 2>&1 | tee /tmp/fork-check-test.log | grep -E "^(✖|ℹ (pass|fail|skipped))" || true'
-  grep -q "^ℹ fail 0" /tmp/fork-check-test.log || fail "npm test (see /tmp/fork-check-test.log)"
+  log="$logdir/npm-test.log"
+  run_step "npm test" "$T_TEST" "$log" npm test
+  grep -q "^ℹ fail 0" "$log" || fail "npm test: no 'ℹ fail 0' line (log: $log)"
+  tail -n 12 "$log"
 fi
 echo "FORK-CHECK OK: $(git rev-parse --short HEAD) in $dir"
