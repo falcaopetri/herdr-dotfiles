@@ -31,6 +31,11 @@ test("a task worker's chain still gets its card", (t) => {
   assert.equal(r.stdout, "orig:request");
 });
 
+test("a Devin agent's approval is left to Devin's own prompt, even for a task worker's chain", (t) => {
+  const r = run(t, { HC_TERMINAL_ID: "t1", DEVIN_PROJECT_DIR: "/work", HERDR_ASK_CHAINED: "1" });
+  assert.deepEqual([r.status, r.stdout], [0, ""]);
+});
+
 test("without Shepherdr's script there is no decision and no error", (t) => {
   const r = run(t, { HC_TERMINAL_ID: "t1" }, { orig: false });
   assert.deepEqual([r.status, r.stdout, r.stderr], [0, "", ""]);

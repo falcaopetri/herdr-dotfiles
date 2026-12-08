@@ -8,6 +8,8 @@ With herdr-chat installed, `apply.sh` runs `integrations/chat-panel/patch-panel.
 
 herdr-chat's `chat` has no `ask-hook.sh`, but Claude's `PermissionRequest` hook (`~/.claude/settings.json`) and a task worker's `herdr-task _allow` still run `mods/chat/ask-hook.sh` ("No such file": no card for a permission, a question or a plan). `apply-all.sh` step 4f2 installs `ask-hook.sh` from here, which runs Shepherdr's script from `mods/chat.orig`. Cards for it are drawn by the Tasks panel (Shepherdr's chat, above); the tab bar's inbox raises "Needs you".
 
+It does nothing for a Devin agent (`DEVIN_PROJECT_DIR`, set by Devin in the hooks it runs, Claude's included): Devin shows its own approval prompt in the terminal only after the hook ends, so the hook exits at once instead of waiting up to 30 minutes for a card (HD-30). The Assistant still gets the "blocked" news from Devin's status hook.
+
 It does nothing for the agents of herdr-chat's own chats (`HERDR_CHAT_HOST`). Probed with Claude Code 2.1.336 started as herdr-chat starts it (`-p --permission-prompt-tool stdio`): the hook runs there, alongside the chat's card, which is not delayed; Shepherdr's script would only file a second request under the host's terminal and wait on it. Codex and Devin chats get the same environment from the host (not probed).
 
 `integrations/devin/herdr-ask.sh` exits at once while herdr-chat is installed: no chat draws a Devin card then.
