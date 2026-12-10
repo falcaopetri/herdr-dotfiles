@@ -137,7 +137,9 @@ if [[ -f "$APP/layouts/shepherdr.json" && -d "$APP/mods/file-editor" ]]; then
   # session log; its gear turns them on, and the saved choice then wins. A pin bump must re-read the mod's provider list: a new
   # provider would start on.
   usage=false; [[ -f "$APP/mods/usage-limits/mod.json" ]] && usage=true
-  jq --arg sb "$sb" --argjson usage "$usage" '(.. | objects | select(.id? == "files" and .type? == "block") | .content.mod) = "file-editor"
+  # The Files slot: powertools' file-explorer (the tree; it splits the editor in beside the terminals) when installed, else the editor alone.
+  fm=file-editor; [[ -d "$APP/mods/file-explorer" ]] && fm=file-explorer
+  jq --arg sb "$sb" --arg fm "$fm" --argjson usage "$usage" '(.. | objects | select(.id? == "files" and .type? == "block") | .content.mod) = $fm
       | ["titlebar","traffic_lights","terminal_padding","background","preview","terminal_menu","toast","theme","colors","font","font_size","ui_font","terminal_opacity"] as $rk
       | with_entries(select(.key as $k | $rk | index($k))) + {id: "frame", type: "column", children: [
           with_entries(select(.key as $k | ($rk | index($k)) | not)),
