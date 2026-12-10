@@ -88,7 +88,9 @@ POWERTOOLS = [
      "    this.reopenNote = new TabNote(\"file-editor\", localStorage, spaces() || [], panes() || [], Date.now());\n"
      "    this.reopenFile = props()?.file ? { path: props().file, on: props().on ?? null } : null;\n"),
     ("    fieldKeys.watch(MOD, cx);\n    this.requests(cx);\n",
-     "    fieldKeys.watch(MOD, cx);\n    this.reopenNote?.painted(spaces() || [], panes() || []);\n    this.requests(cx);\n"),
+     "    fieldKeys.watch(MOD, cx);\n    this.reopenNote?.painted(spaces() || [], panes() || []);\n"
+     "    if (!this.tab && this.reopenNote?.seen) this.tab = this.reopenNote.seen.tab;\n"
+     "    this.requests(cx);\n"),
     ("  requests(cx) {\n",
      "  requests(cx) {\n"
      "    if (this.reopenFile) {\n"

@@ -58,6 +58,7 @@ Shepherdr's `layout:shepherdr` keys plus mine are copied to `layout:shepherdr-fi
 |---|---|
 | `cmd+/`, `cmd+shift+/` | all shortcuts |
 | `cmd+shift+t` | reopen the last closed tab (file tabs too) |
+| in the file editor (`file-editor`, its keys in `keys.json` `mod:file-editor`, only while it has the keyboard): `cmd+s` save, `cmd+f` find, `cmd+alt+f` replace, `cmd+g` / `cmd+shift+g` next / previous match, `cmd+shift+v` (`ctrl+shift+v`) source / preview, `cmd+\` split right, `cmd+alt+\` other side, `cmd+w` / `ctrl+w` close the file tab, `cmd+k` link, `cmd+shift+x` strike, `cmd+shift+7/8/9` lists and tasks, `alt+f3` / `alt+shift+f3` next / previous change. Global keys stay: `cmd+e`, `cmd+/`, `cmd+b`, `cmd+i`, `cmd+d`, `alt+up/down` |
 | `cmd+e` | prefix menu (`tmux-prefix`, borrowed and patched): tmux-style tab/pane/space keys plus mine (`a` Keep awake, live ON/off, `b` submit, `e` Devin sessions, `s` keep, `r` reopen, `i` chat input, `/` shortcuts); `?` lists all |
 | `cmd+shift+e` | Devin sessions: list, archive or restore with Enter (`devin-sessions`, uses `devin-archive`) |
 | `cmd+l` | focus the input box of the Shepherdr chat on screen (`chat.focus`) |
