@@ -85,6 +85,10 @@ for mod, edits in (("reopen-tab", REOPEN), ("file-editor", VIEWER)):
     s = f.read_text()
     if MARK in s:
         plan.append((mod, None)); continue
+    # The powertools file editor (sources.tsv, HD-19) replaces werlang's: its source has no anchor here, and it keeps no
+    # closed-tab record of its own, so a closed file tab is not kept for cmd+shift+t. Skipped on purpose, not an error.
+    if mod == "file-editor" and "file-editor.open" in s:
+        print("file-editor: powertools' editor, closed file tabs are not kept (patch skipped)"); continue
     for old, new in edits:
         if s.count(old) != 1:
             sys.exit("patch-files.py: anchor not found in %s: %r; nothing changed (update the patch)" % (f, old[:70]))
