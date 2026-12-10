@@ -75,8 +75,35 @@ VIEWER = [
      "        .child(this.renderFileTab(cx));\n"),
 ]
 
+# powertools' file-editor (sources.tsv, HD-19): one file a pane's shown doc. A closed pane leaves its file for cmd+shift+t;
+# a reopened tab (props file, folder, on, from the record) opens that file once drawn, since the editor takes files by
+# file-editor.open per tab and a tab made by cmd+shift+t has none.
+POWERTOOLS = [
+    ('appHome, window as app } from "herdr";\n',
+     'appHome, window as app, spaces } from "herdr";\n'
+     '// herdr-dotfiles reopen-files: a closed file is kept for cmd+shift+t (closed-tabs.js, copied in); a reopened tab opens its file.\n'
+     'import { KEY, DROPPED, TabNote } from "./closed-tabs.js";\n'),
+    ("    this.tab = props()?.tab ?? null;\n",
+     "    this.tab = props()?.tab ?? null;\n"
+     "    this.reopenNote = new TabNote(\"file-editor\", localStorage, spaces() || [], panes() || [], Date.now());\n"
+     "    this.reopenFile = props()?.file ? { path: props().file, on: props().on ?? null } : null;\n"),
+    ("    fieldKeys.watch(MOD, cx);\n    this.requests(cx);\n",
+     "    fieldKeys.watch(MOD, cx);\n    this.reopenNote?.painted(spaces() || [], panes() || []);\n    this.requests(cx);\n"),
+    ("  requests(cx) {\n",
+     "  requests(cx) {\n"
+     "    if (this.reopenFile) {\n"
+     "      const r = this.reopenFile; this.reopenFile = null;\n"
+     "      cx.spawn(async cx => { await step(cx); this.load({ path: r.path, on: r.on, select: null, temporary: false, aside: false, keep: false }, cx); cx.notify(); });\n"
+     "    }\n"),
+    ("  async close() {\n    if (this.menu) return;\n    this.store();\n",
+     "  async close() {\n    if (this.menu) return;\n    this.store();\n"
+     "    const d = this.doc();\n"
+     "    const kept = d?.path ? this.reopenNote?.close(shared(KEY), shared(DROPPED), { file: d.path, folder: d.path.slice(0, d.path.lastIndexOf(\"/\")) || \"/\", ...(d.on ? { on: d.on } : {}) }, spaces() || [], Date.now()) : null;\n"
+     "    if (kept) setShared(KEY, kept);\n"),
+]
+
 plan = []  # (mod, new main.js or None when already patched)
-for mod, edits in (("reopen-tab", REOPEN), ("file-editor", VIEWER)):
+for mod, edits in (("reopen-tab", REOPEN), ("file-editor", VIEWER)):  # file-editor: VIEWER, or POWERTOOLS (see above)
     f = mods / mod / "main.js"
     if not f.exists():
         if mod == "reopen-tab":
@@ -85,10 +112,9 @@ for mod, edits in (("reopen-tab", REOPEN), ("file-editor", VIEWER)):
     s = f.read_text()
     if MARK in s:
         plan.append((mod, None)); continue
-    # The powertools file editor (sources.tsv, HD-19) replaces werlang's: its source has no anchor here, and it keeps no
-    # closed-tab record of its own, so a closed file tab is not kept for cmd+shift+t. Skipped on purpose, not an error.
-    if mod == "file-editor" and "file-editor.open" in s:
-        print("file-editor: powertools' editor, closed file tabs are not kept (patch skipped)"); continue
+    # powertools' file editor (sources.tsv, HD-19) replaces werlang's: when werlang's anchor is absent, its own edits apply.
+    if mod == "file-editor" and s.count(VIEWER[0][0]) != 1:
+        edits = POWERTOOLS
     for old, new in edits:
         if s.count(old) != 1:
             sys.exit("patch-files.py: anchor not found in %s: %r; nothing changed (update the patch)" % (f, old[:70]))

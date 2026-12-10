@@ -11,7 +11,7 @@ Status:
 - **PR?**: a patch that is generic enough to offer upstream.
 - **mine**: my own mod or a key in `keys.json`, nothing upstream to track.
 
-Last reviewed against: herdr-chat 0.7.0+ (fork branch `mine` at `d568835`, on ChmaraX `c9dda7d`), agent-sidebar `88c609d`, file-editor 0.4.0, preview-plus `06f1555`, better-search `35425e6`, Shepherdr `68be781` (2026-11-28), pele 1.13.0 (`pele.pin`).
+Last reviewed against: herdr-chat 0.7.0+ (fork branch `mine` at `d568835`, on ChmaraX `c9dda7d`), agent-sidebar `88c609d`, file-editor and editor-links (powertools `5550605e`, Apache-2.0, `sources.tsv`), file-explorer (same), preview-plus `06f1555`, better-search `35425e6`, Shepherdr `68be781` (2026-11-28), pele 1.13.0 (`pele.pin`).
 
 ## Sessions sidebar (agent-sidebar)
 
@@ -48,7 +48,7 @@ Last reviewed against: herdr-chat 0.7.0+ (fork branch `mine` at `d568835`, on Ch
 | Prompt cache warm/cold chip in the footer | fork | branch `feat/cache-chip` of the fork, merged into `mine` (ticket 13), draft PR ChmaraX/herdr-chat#81; Devin's 5 min is a commit only in `mine`. The countdown starts at the last request: tool time is not added, thinking before the reply counts; not yet checked with a real Devin | upstream merges the PR (then the branch vanishes at the next rebase) |
 | A long message from an extension (a subagent's hand-back) folds into a card, and scrolls without flicker when open | fork | branch `feat/long-user-text`, cherry-picked into `mine`; draft PR ChmaraX/herdr-chat#90 | upstream merges the PR |
 | A card that grows with its top off screen ("Show all") grows downward | fork | branch `feat/grow-down`, cherry-picked into `mine`; draft PR ChmaraX/herdr-chat#91 | upstream merges the PR |
-| A file path in chat bubbles (user, skill, report) opens in a viewer | fork | branch `feat/file-links`, cherry-picked into `mine` (ticket 09); not yet checked in the window | upstream links files |
+| A file path in chat bubbles (user, skill, report) opens in a viewer | fork | branch `feat/file-links`, cherry-picked into `mine` (ticket 09); not yet checked in the window; opens in powertools' editor (HD-19, `mine` commits on `task/hd-19-powertools-editor`) | upstream links files |
 | Attach a file to the composer (images as chips, other files as `@path`) | fork | branch `feat/attach-file`, cherry-picked into `mine`; not yet checked in the window; the `@` menu still inserts unquoted paths with spaces | upstream has an attach button |
 | Fold a long report at its foot, without the view jumping | fork | branch `feat/report-fold` + `fix/fold-foot-scroll` (a `mine` commit), cherry-picked into `mine`; not yet checked in the window | upstream folds at the foot |
 | `/chat-debug` turns the chat's debug dump on, with a `debug` badge | fork | branch `feat/debug-toggle`, cherry-picked into `mine`; not yet checked in the window | upstream has a debug toggle |
@@ -65,7 +65,7 @@ Last reviewed against: herdr-chat 0.7.0+ (fork branch `mine` at `d568835`, on Ch
 
 ## Files
 
-Decided 2026-11-28 (research in `.scratch/herdr-backlog/research/community-setups.md`, sections 6-10): `file-editor` stays for editing; Mermaid is a must for Markdown preview.
+Decided 2026-11-28 (research in `.scratch/herdr-backlog/research/community-setups.md`, sections 6-10): `file-editor` stays for editing; Mermaid is a must for Markdown preview. HD-19 (2026-12-10) swapped werlang's file-editor for powertools' (Markdown in the pane, PDF/CSV/SVG/HTML); its Mermaid fences show as source, so `markdown-pele` still draws the diagrams.
 
 | I want | Status | Delivered by | Goes away when |
 |---|---|---|---|
@@ -81,7 +81,7 @@ Decided 2026-11-28 (research in `.scratch/herdr-backlog/research/community-setup
 
 | I want | Status | Delivered by | Goes away when |
 |---|---|---|---|
-| `cmd+shift+t` also reopens a closed file tab (`file-editor`, `markdown-pele`), a file split beside a terminal, or a space that only had files | patch + mine | `reopen/patch-files.py` + `closed-tabs.js`, `mods/markdown-pele` | **PR?** reopen-tab records mod tabs by itself |
+| `cmd+shift+t` also reopens a closed file tab (`file-editor`, `markdown-pele`), a file split beside a terminal, or a space that only had files | patch + mine | `reopen/patch-files.py` (powertools' file-editor: the shown file, re-anchored on its `close()`, HD-19) + `closed-tabs.js`, `mods/markdown-pele` | **PR?** reopen-tab records mod tabs by itself |
 | Tabs name themselves from the conversation title (Claude Code, Devin) | patch | `auto-tabs/` | upstream `tabs-tasks` names tabs |
 | A tab named after the session goal | patch | `session-goal/patch-tabs.py` (needs the `auto-tabs` patch first) | upstream `tabs-tasks` names tabs |
 | `cmd+shift+t` reopens a closed tab; Devin resumes its session | patch | `reopen-tab` + `reopen/patch-plan.py` | **PR?** a Devin entry in `RESUME` |
