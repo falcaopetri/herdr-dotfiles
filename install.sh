@@ -137,7 +137,9 @@ if [[ -f "$APP/layouts/shepherdr.json" && -d "$APP/mods/file-editor" ]]; then
   # session log; its gear turns them on, and the saved choice then wins. A pin bump must re-read the mod's provider list: a new
   # provider would start on.
   usage=false; [[ -f "$APP/mods/usage-limits/mod.json" ]] && usage=true
-  jq --arg sb "$sb" --argjson usage "$usage" '(.. | objects | select(.id? == "files" and .type? == "block") | .content.mod) = "file-editor"
+  # The Files slot: powertools' file-explorer (the tree; it splits the editor in beside the terminals) when installed, else the editor alone.
+  fm=file-editor; [[ -d "$APP/mods/file-explorer" ]] && fm=file-explorer
+  jq --arg sb "$sb" --arg fm "$fm" --argjson usage "$usage" '(.. | objects | select(.id? == "files" and .type? == "block") | .content.mod) = $fm
       | ["titlebar","traffic_lights","terminal_padding","background","preview","terminal_menu","toast","theme","colors","font","font_size","ui_font","terminal_opacity"] as $rk
       | with_entries(select(.key as $k | $rk | index($k))) + {id: "frame", type: "column", children: [
           with_entries(select(.key as $k | ($rk | index($k)) | not)),
@@ -149,6 +151,11 @@ if [[ -f "$APP/layouts/shepherdr.json" && -d "$APP/mods/file-editor" ]]; then
           {id: "usage-limits", type: "block", size: {weight: 2.2}, min: 130, content: {mod: "usage-limits",
              props: {hidden: $off, panelHidden: ($off + ["session"]), spendOnBar: {opencode: false, pi: false}}}}]} else . end' \
     "$APP/layouts/shepherdr.json" > "$APP/layouts/shepherdr-files.json.tmp" && mv "$APP/layouts/shepherdr-files.json.tmp" "$APP/layouts/shepherdr-files.json"
+  # The powertools file editor's editor-links (sources.tsv) is the root's link handler: a path cmd-clicked in a terminal opens in
+  # the tab's editor; a file it can't show (a folder, a binary) passes on to Herdr's own opener. Set on the root, after the wrap above.
+  if [[ -d "$APP/mods/editor-links" ]]; then
+    jq '.link_handlers = (((.link_handlers // []) | map(select(. != "editor-links"))) + ["editor-links"])' "$APP/layouts/shepherdr-files.json" > "$APP/layouts/shepherdr-files.json.tmp" && mv "$APP/layouts/shepherdr-files.json.tmp" "$APP/layouts/shepherdr-files.json"
+  fi
   jq --slurpfile mine "$HERE/keys.json" '."layout:shepherdr-files" = ((."layout:shepherdr" // {}) + ($mine[0]["layout:shepherdr"] // {}) + ($mine[0]["layout:shepherdr-files"] // {}))' \
     "$APP/keys.json" > "$APP/keys.json.tmp" && mv "$APP/keys.json.tmp" "$APP/keys.json"
   echo "layout shepherdr-files  (Shepherdr + file-editor in place of Files; ctrl+shift+l to switch)"
