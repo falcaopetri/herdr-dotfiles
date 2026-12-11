@@ -38,8 +38,10 @@ Open PRs: see the rows marked `fork` in `docs/ux.md`.
    upstream history; prefer cherry-picking the commits).
 2. `git push origin mine` (the fork).
 3. `bin/move-shepherdr-pin <full-sha>`, then `./check.sh --against-pins`; fix what broke; update `docs/ux.md`.
-4. The person runs `./install.sh`. `install.sh` fetches the fork's branches into `~/src/shepherdr` (refs `pin/*`, origin stays
-   upstream, so `shepherdr update` behaves as before) and checks out the pinned commit.
+4. The person runs `./install.sh`. `install.sh` fetches the fork's branches into `~/src/shepherdr` (refs `pin/*`; origin is
+   upstream, so `shepherdr update` behaves as before) and checks out the pinned commit. With herdr-chat installed (the usual case),
+   Shepherdr's installer is not run; `install.sh` copies the pinned `mods/chat` over `mods/chat.orig` (backed up first), which is
+   what the Tasks panel draws.
 
 When upstream merges a `feat/*`, take the merged commit's tree from upstream's main at the next pin move (the `mine` copy of
 the fix drops out of `mine` then). `./upstream.sh` reports the fork's `mine` against the pin and how far upstream's main is

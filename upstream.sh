@@ -17,7 +17,7 @@ if [[ -z $head ]]; then echo "?  shepherdr: $srepo unreachable"
 elif [[ $head == "$ssha" ]]; then echo "=  shepherdr"
 else echo "new  shepherdr: https://github.com/$srepo/compare/${ssha:0:7}...${head:0:7}"; fi
 behind=$(gh api "repos/$srepo/compare/mine...eliasstravik:main" -q .ahead_by 2>/dev/null || echo "?")
-[[ $behind == 0 ]] || echo "new  shepherdr upstream: eliasstravik/main is $behind commit(s) ahead of the fork's mine"
+[[ $behind == 0 || $behind == "?" ]] || echo "new  shepherdr upstream: eliasstravik/main is $behind commit(s) ahead of the fork's mine"
 [[ $behind == 0 || $behind == "?" ]] || gh api "repos/$srepo/compare/mine...eliasstravik:main" -q '.commits[-15:][] | "       " + .sha[0:7] + " " + (.commit.message | split("\n")[0])' 2>/dev/null || true
 
 # herdr-chat is my fork: report the fork's branch, and what upstream (ChmaraX) has that the fork lacks.

@@ -8,5 +8,7 @@ case $new in *[!0-9a-f]*|"") echo "not a sha: $new" >&2; exit 1;; esac
 cd "$(dirname "$0")/.."
 old=$(awk -F'\t' '!/^#/ && NF>=2 {print $2; exit}' shepherdr.pin)
 [ -n "$old" ] || { echo "no sha line in shepherdr.pin" >&2; exit 1; }
+repo=$(awk -F'\t' '!/^#/ && NF>=2 {print $1; exit}' shepherdr.pin)
+gh api "repos/$repo/commits/$new" -q .sha >/dev/null 2>&1 || { echo "$new is not on $repo: push mine first" >&2; exit 1; }
 sed -i '' "s/$old/$new/" shepherdr.pin
 echo "shepherdr.pin: $old -> $new"
