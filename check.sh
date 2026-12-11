@@ -88,9 +88,9 @@ if [[ ${1:-} = --against-pins ]]; then
     mkdir -p "$PT/x/$mod" && tar -xzf "$tb" -C "$PT/x/$mod" --strip-components=1 && mkdir -p "$PT/mods/$mod" \
       && rsync -a --exclude '*.d.ts' --exclude jsconfig.json "$PT/x/$mod/$subpath/" "$PT/mods/$mod/"
   done < "$HERE/sources.tsv"
-  read -r _ csha < <(grep -v '^#' "$HERE/herdr-chat.pin"); read -r _ ssha < <(grep -v '^#' "$HERE/shepherdr.pin")
+  read -r _ csha < <(grep -v '^#' "$HERE/herdr-chat.pin"); read -r srepo ssha < <(grep -v '^#' "$HERE/shepherdr.pin")
   git -C "$CHATSRC" cat-file -e "$csha^{commit}" 2>/dev/null || git -C "$CHATSRC" fetch -q origin || bad "fetch herdr-chat@${csha:0:7}"
-  git -C "$SHEPSRC" cat-file -e "$ssha^{commit}" 2>/dev/null || git -C "$SHEPSRC" fetch -q origin || bad "fetch shepherdr@${ssha:0:7}"
+  git -C "$SHEPSRC" cat-file -e "$ssha^{commit}" 2>/dev/null || git -C "$SHEPSRC" fetch -q "https://github.com/$srepo" "+refs/heads/*:refs/remotes/pin/*" || bad "fetch shepherdr@${ssha:0:7}"
   mkdir -p "$PT/chat" "$PT/shep"
   git -C "$CHATSRC" archive "$csha" herdr-app/mods | tar -x -C "$PT/chat" || bad "herdr-chat@${csha:0:7} has no herdr-app/mods"
   git -C "$SHEPSRC" archive "$ssha" mods | tar -x -C "$PT/shep" 2>/dev/null || echo "note: shepherdr@${ssha:0:7} has no mods/ (the patches for its mods will be skipped by their own conditions)"

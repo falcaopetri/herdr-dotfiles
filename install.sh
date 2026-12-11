@@ -33,7 +33,7 @@ mkdir -p "$CACHE"
 if [[ $extra != *" --no-shepherdr "* ]]; then
   read -r srepo ssha < <(grep -v '^#' "$HERE/shepherdr.pin")
   [[ -d "$SRC/.git" ]] || git clone -q --no-checkout "https://github.com/$srepo" "$SRC"
-  git -C "$SRC" cat-file -e "$ssha^{commit}" 2>/dev/null || { echo "fetch shepherdr@${ssha:0:7}"; git -C "$SRC" fetch -q origin; }
+  git -C "$SRC" cat-file -e "$ssha^{commit}" 2>/dev/null || { echo "fetch shepherdr@${ssha:0:7}"; git -C "$SRC" fetch -q "https://github.com/$srepo" "+refs/heads/*:refs/remotes/pin/*"; }
 fi
 if [[ $extra != *" --no-herdr-chat "* ]]; then
   read -r crepo csha < <(grep -v '^#' "$HERE/herdr-chat.pin")

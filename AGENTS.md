@@ -29,7 +29,7 @@ into this repo, or the next `install.sh` will overwrite or lose it (`mods/<name>
 | `mods/keys-help/`, `mods/submit/`, `mods/markdown-pele/` | `mods/<name>/` | my own mods, synced with `--delete` (`markdown-pele`'s `pele.js` and `.cache/` are kept) |
 | `pele.pin` | `mods/markdown-pele/pele.js` | npm tarball of [obsidianmd/pele](https://github.com/obsidianmd/pele) at a pinned version and SHA-256, fetched at install, never committed |
 | `sources.tsv` | `mods/<name>/` | other people's mods: fetched at install, pinned to a commit, never copied into this repo |
-| `shepherdr.pin` | `~/src/shepherdr` clone, installed with `--no-build --yes --keys keep` | pinned commit of [eliasstravik/shepherdr](https://github.com/eliasstravik/shepherdr) |
+| `shepherdr.pin` | `~/src/shepherdr` clone, installed with `--no-build --yes --keys keep` | commit of branch `mine` of my fork [falcaopetri/shepherdr](https://github.com/falcaopetri/shepherdr) (upstream [eliasstravik/shepherdr](https://github.com/eliasstravik/shepherdr) at its pin's base, plus my commits): see `docs/agents/shepherdr-fork.md` |
 | `herdr-chat.pin` | `~/src/herdr-chat` clone, installed by its own `install.sh` | commit of the `mine` branch of my fork `falcaopetri/herdr-chat`: herdr-chat changes are fork commits, see `docs/agents/fork.md` |
 | `integrations/devin/` | Devin's hooks config | Devin status in Herdr (OSC 7501) |
 
@@ -93,7 +93,8 @@ purpose (see its comment).
 - Commit only when asked. Messages are short and imperative, in English, like the existing log
   (`Add cmd+l: focus the on-screen Shepherdr chat input`).
 - Shepherdr's source is at `~/src/shepherdr` (docs in `docs/`, e.g. `settings.md`, `parity/dialogs.md`). Read it for how its
-  parts behave, and don't edit it. It is a pinned clone.
+  parts behave, and don't edit it. It is a pinned clone. Changes to Shepherdr go in the fork (`~/src/shepherdr-work`,
+  `docs/agents/shepherdr-fork.md`), then the pin moves.
 - Tools: `bin/dispatch-worktree <name>` (worktree from the current HEAD), `bin/playground open|close|status [name]` (disposable window), `bin/peek-package <name@version>` (unpack an npm package in a fresh temp dir to read it, nothing installed), `bin/open-file`, `herdr-app` (the window: `status`, `check`, `shot`), `hc` (herdr-core: terminals and agents), `herdr-task`
   and `shepherdr doctor` (Shepherdr).
 

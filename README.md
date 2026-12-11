@@ -22,7 +22,7 @@ Then `shepherdr doctor`, and `ctrl+shift+l` to pick the Shepherdr layout.
 
 | Piece | What | From | License |
 |---|---|---|---|
-| Shepherdr | layout + 28 mods + helpers (`herdr-task`, ...) + agent hooks; pinned in `shepherdr.pin`, cloned to `~/src/shepherdr`, installed with `--no-build` (no web service) | [eliasstravik/shepherdr](https://github.com/eliasstravik/shepherdr) | see its repo |
+| Shepherdr | layout + 28 mods + helpers (`herdr-task`, ...) + agent hooks; from my fork (branch `mine`), pinned in `shepherdr.pin`, cloned to `~/src/shepherdr`, installed with `--no-build` (no web service) | [falcaopetri/shepherdr](https://github.com/falcaopetri/shepherdr), fork of [eliasstravik/shepherdr](https://github.com/eliasstravik/shepherdr) | see its repo |
 | `submit` | bug/feature request dialog (`cmd+e` then `b`): appends `- [ ] date · bug\|feature · text` to `requests.md` in this repo, which the agent working here reads as the backlog and ticks (like Plate's Submit); "Attach image…" (or dropping image files on the dialog) copies images to the gitignored `requests-assets/` and adds `![](requests-assets/…)` to the entry; `install.sh` writes the repo path to `~/.config/herdr-app/dotfiles-path` | this repo; based on Herdr's `prompt` | Apache-2.0 |
 | `keys-help` | all shortcuts window (`cmd+/`) | this repo; based on Herdr's `help` | Apache-2.0 |
 | `tmux-prefix` | prefix menu (`cmd+e`): tmux-style keys + my commands + a live Keep awake toggle (`caffeinate -dis -w <Herdr pid>`: quitting Herdr ends it; pid in `keep-awake.pid`); patched by `integrations/tmux-prefix/patch-bindings.py` (step 4e2, one anchored edit set, re-applied on install; runs `hc` to forward keys, `exec` for caffeinate) | [herdrdev/herdr-layout-examples](https://github.com/herdrdev/herdr-layout-examples) | none stated |
@@ -130,7 +130,7 @@ commit and re-run `./install.sh`.
 | `mods/keys-help/`, `mods/submit/`, `mods/markdown-pele/` | my mods |
 | `requests.md` | backlog written by `submit` (created on first use) |
 | `sources.tsv` | borrowed mods: repo, path, commit, license, default/optional |
-| `shepherdr.pin` | Shepherdr's repo and commit |
+| `shepherdr.pin` | Shepherdr's fork and commit (branch `mine`; `docs/agents/shepherdr-fork.md`) |
 | `pele.pin` | pele's npm version and SHA-256 (the Mermaid renderer of `markdown-pele`) |
 | `install.sh`, `upstream.sh`, `check.sh` | install; newer commits upstream, with titles; validate scripts, JSON, my mods and every patch (replayed twice on a temp copy of the live mods; `--against-pins` replays them all on the mods as the pins have them, before a pin moves) |
 | `integrations/apply-all.sh` | the patches to Shepherdr's and borrowed mods, in order (steps 4c-4f2), sourced by `install.sh` and `check.sh` |

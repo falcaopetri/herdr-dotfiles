@@ -1,4 +1,5 @@
 # The Shepherdr layout (a whole app, with its own installer): repo, commit.
-# Held at 3e376f1 on purpose: by 68be781 (2026-11-27) upstream's mods/ (chat, tabs-tasks, new-menu-tasks, pane-chat) and layouts/ are gone,
+# My fork, branch `mine`: eliasstravik/shepherdr at 3e376f1 plus the commits I want until upstream takes them (docs/agents/shepherdr-fork.md).
+# The base is held at 3e376f1 on purpose: by 68be781 (2026-11-27) upstream's mods/ (chat, tabs-tasks, new-menu-tasks, pane-chat) and layouts/ are gone,
 # and my layout shepherdr-files and its patches are built on them. Move it only after reading docs/ux.md and the new tree.
-eliasstravik/shepherdr	3e376f15d50754661d9b7108e2c6e3c46ce8a3bc
+falcaopetri/shepherdr	76e04581f65314189c2ebed3b758ae29ca334c4a
