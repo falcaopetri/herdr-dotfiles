@@ -83,6 +83,9 @@ if [[ -f "$APP/mods/agent-sidebar/main.js" ]]; then
   # With herdr-chat installed (its new-chat mod), a new agent session in an open space is one of its chats.
   [[ -f "$APP/mods/new-chat/mod.json" && -f "$APP/mods/agent-sidebar/launcher.js" ]] &&
     patch agent-sidebar/patch-launcher.py
+  # The launcher's Assistant (last in its list): shows the space's Assistant, or asks the tab bar to open one (tabs-tasks).
+  [[ -f "$APP/mods/tabs-tasks/main.js" && -f "$APP/mods/agent-sidebar/launcher.js" ]] &&
+    patch agent-sidebar/patch-assistant.py
   # The + of the tab bar (Shepherdr's new-menu-tasks) starts agents the same way.
   [[ -f "$APP/mods/new-chat/mod.json" && -f "$APP/mods/new-menu-tasks/main.js" ]] &&
     { backup mods/new-menu-tasks; patch new-menu/patch-agents.py; }
