@@ -40,6 +40,13 @@ if [[ -f "$APP/mods/tmux-prefix/main.js" ]]; then
   patch tmux-prefix/patch-bindings.py
 fi
 
+# 4e3. A Devin task opens on its Terminal, not its (empty) Chat tab: one anchored edit to Shepherdr's tasks mod (openThread).
+#      Re-applied on every install; `shepherdr update` undoes it until then. Approved explicitly (AGENTS.md, Exceptions).
+if [[ -f "$APP/mods/tasks/main.js" ]]; then
+  backup mods/tasks
+  patch devin/tasks/patch-terminal.py
+fi
+
 # 4e4. herdr-chat opens Shepherdr's Assistant tab (props role/slot/folder/settings, no chat id).
 if [[ $HERDR_CHAT = 1 && -f "$APP/mods/chat/main.js" ]]; then
   backup mods/chat
