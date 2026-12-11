@@ -7,6 +7,7 @@
     "cmd-shift-c": "chat.copyraw",
     "cmd-e": "mod.open:tmux-prefix",
     "cmd-shift-e": "mod.open:devin-sessions",
+    "cmd-shift-o": "mod.open:omnisearch",
     "cmd-shift-k": "session-peek.keep",
     "cmd-[": "layout.toggle:sidebar",
     "cmd-]": "layout.toggle:panel",
