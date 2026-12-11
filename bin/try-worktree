@@ -70,25 +70,31 @@ apply_try() {
     [ -n "$pin" ] || die "no commit in herdr-chat.pin"
     git -C "$wt" cat-file -e "$pin^{commit}" 2>/dev/null || die "$pin (herdr-chat.pin) is not in $wt's repository: fetch it"
 
-    untracked="$(git -C "$wt" ls-files --others --exclude-standard -- "herdr-app/mods/$mod")"
+    untracked="$(git -C "$wt" ls-files --others -- "herdr-app/mods/$mod")"
     [ -z "$untracked" ] || die "new files not in git: git -C $wt add -N them first:
 $untracked"
 
     work="$(mktemp -d "${TMPDIR:-/tmp}/try-worktree.XXXXXX")"
     trap 'rm -rf "$work"' EXIT
     patch="$work/$mod.patch"
-    git -C "$wt" diff --relative="herdr-app/mods/$mod" "$pin" -- "herdr-app/mods/$mod" > "$patch"
+    git -C "$wt" diff --binary --relative="herdr-app/mods/$mod" "$pin" -- "herdr-app/mods/$mod" > "$patch"
     if [ ! -s "$patch" ]; then
         echo "nothing to try: herdr-app/mods/$mod in $wt is the same as $pin"
         exit 0
     fi
 
+    # git must not look for a repository above the live mod (a home folder under git would make it skip every file).
     # Atomic: git apply --check is all or nothing, so a diff that does not fit changes nothing.
+    export GIT_CEILING_DIRECTORIES="$APP/mods"
     (cd "$live" && git apply --check "$patch") || die "the diff does not apply to $live; nothing changed"
 
     mkdir -p "$state"
     cp -Rp "$live" "$state/backup"
     (cd "$live" && git apply "$patch") || { rm -rf "$live"; cp -Rp "$state/backup" "$live"; rm -rf "$state"; die "apply failed; restored $live"; }
+    if tree_sum "$live" | cmp -s - <(tree_sum "$state/backup"); then
+        rm -rf "$live"; cp -Rp "$state/backup" "$live"; rm -rf "$state"
+        die "the patch changed no file in $live; restored it"
+    fi
     tree_sum "$live" > "$state/after.sum"
 
     echo "tried: $wt ($(git -C "$wt" rev-parse --short "$pin")..worktree) on $live"
