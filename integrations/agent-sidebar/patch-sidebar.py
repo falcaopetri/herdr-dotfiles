@@ -16,8 +16,8 @@
    without a pane then keeps it at once (a pane of its own, as chat) instead of previewing.
 10. the scheduler's own session (herdr-automations, kept by herdr-core for Shepherdr) is not listed.
 11. the first nine sessions show their shortcut (⌘1..⌘9) at the start of the row.
-12. a Shepherdr task's session (its terminal carries the label `herdr.task`) is not listed: tasks live in Shepherdr's Tasks panel. Counts
-   and the ⌘1..9 numbers ignore it (they are built from the listed rows).
+(Shepherdr's task sessions, terminal label herdr.task, were item 12 here until upstream's "Hide terminals with these labels"
+setting landed (jeffarese/herdr-agents-sidebar 22406a8, #2): set it once in the sidebar's settings, not by patch.)
 Re-applied by install.sh; idempotent; exact anchors, and it changes nothing if one is gone (fix it after a pin bump).
 Usage: patch-sidebar.py <app home>"""
 import sys, pathlib
@@ -109,10 +109,6 @@ EDITS.append((
 EDITS.append((
     "    const all = holdDone(dropLeaving(built, ",
     "    const all = holdDone(dropLeaving(built.filter(r => r.title !== \"herdr-automations\"), "))
-# 12. Shepherdr's task sessions (terminal label herdr.task, set by herdr-task start/resume) stay out of the list, with their sub-agents.
-EDITS.append((
-    'built.filter(r => r.title !== "herdr-automations")',
-    'built.filter(r => r.title !== "herdr-automations" && !this.x.terminals().find(x => x.address === (r.inner ? r.terminal : r.address))?.labels?.["herdr.task"])'))
 # 11. the row of the session on screen stays painted also when it is shown as a chat pane (focused().agent / pane), not only as a terminal.
 EDITS.append((
     "    const on = row.focused;\n    const picked",
@@ -141,7 +137,6 @@ MARKS = [
     "let cut = null;",                                    # 8 sub-agent folding (supersedes 7's second line)
     "kids-${row.address}",                                # 9 sub-agent chevron
     "const all = holdDone(dropLeaving(built.filter(",     # 10 automations filtered out
-    'labels?.["herdr.task"]',                             # 11 task sessions filtered out
     "const onScreen = focused();",                        # 12 row painted on screen
     "const num = row.inner",                              # 13 shortcut numbers
     "whitespace_nowrap().text_size(10)",                  # 14 shortcut drawn
