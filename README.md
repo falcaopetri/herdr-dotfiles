@@ -33,6 +33,7 @@ Then `shepherdr doctor`, and `ctrl+shift+l` to pick the Shepherdr layout.
 | `preview-plus` | **optional** (`./install.sh preview-plus`): edit and preview Markdown (with Mermaid: flowchart, sequence, state, class, ER; no Node or browser), JSON, CSV, images, PDF; to try instead of `file-editor` | [linziyanleo/herdr-mods](https://github.com/linziyanleo/herdr-mods/tree/main/preview-plus) | MIT (bundle includes elkjs, EPL-2.0) |
 | `better-search` | **optional** (`./install.sh better-search`, then bind a key in `keys.json`, e.g. `cmd-alt-p`; `cmd-p` is the Picker): one popup for tabs, agents, spaces, commands, PRs, issues and files (`/`, git repos only; asked upstream to work elsewhere: munza/herdr-mods#79); runs `git` and `hc`, no network | [munza/herdr-mods](https://github.com/munza/herdr-mods/tree/main/better-search) | Apache-2.0 |
 | `markdown-pele` | a Markdown file rendered with every ```` ```mermaid ```` block drawn as a diagram of any Mermaid type (read-only; use `file-editor` to edit): `herdr-app do tab.new '{"mod":"markdown-pele","props":{"file":"/abs/path.md"}}'`. Reads the file it shows and its own `pele.js`; writes only its own `.cache/` (SVG per hash of source + theme colors, so a second open is instant). Re-renders when the file or the theme changes. A broken diagram shows its error and source. `install.sh` step 3b copies `dist/pele.js` from the npm tarball pinned in `pele.pin` (version + SHA-256, checked; never committed) | this repo; renderer [obsidianmd/pele](https://github.com/obsidianmd/pele) 1.13.0 (Mermaid 12.1 syntax) | MIT |
+| `omnisearch` | popup that finds a file by its **name** in the folder of the focused session (`cmd+shift+o`), newest modified first; Enter opens it in `file-editor` (`tab.new` with props `folder`, `file`). File names only, not contents; local folders only; skips hidden folders and `node_modules`. Runs `sh` (`find`, `stat`, `sort`) in that folder, no network | this repo; cloned from Shepherdr's `jump` popup (its layout), not its code | |
 | `session-peek` | bar (name, status, Keep, ✕) over the chat-view preview of a session that has no pane; opened by the patched `agent-sidebar` | this repo; based on Herdr's `peek` | Apache-2.0 |
 | Agents in chat view | **disabled** (the loop made tabs flap); `integrations/auto-chat/patch-auto-chat.py` is kept but `install.sh` step 4g is commented out | `integrations/auto-chat/` | |
 | `agent-sidebar` | sessions sidebar for `shepherdr-files` (see below); patched by `integrations/agent-sidebar/patch-sidebar.py`, `patch-close.py` (the row's ✕ ends the session, see below) | [jeffarese/herdr-agents-sidebar](https://github.com/jeffarese/herdr-agents-sidebar) | MIT |
@@ -61,6 +62,7 @@ Shepherdr's `layout:shepherdr` keys plus mine are copied to `layout:shepherdr-fi
 | in the file editor (`file-editor`, its keys in `keys.json` `mod:file-editor`, only while it has the keyboard): `cmd+s` save, `cmd+f` find, `cmd+alt+f` replace, `cmd+g` / `cmd+shift+g` next / previous match, `cmd+shift+v` (`ctrl+shift+v`) source / preview, `cmd+\` split right, `cmd+alt+\` other side, `cmd+w` / `ctrl+w` close the file tab, `cmd+k` link, `cmd+shift+x` strike, `cmd+shift+7/8/9` lists and tasks, `alt+f3` / `alt+shift+f3` next / previous change. Global keys stay: `cmd+e`, `cmd+/`, `cmd+b`, `cmd+i`, `cmd+d`, `alt+up/down` |
 | `cmd+e` | prefix menu (`tmux-prefix`, borrowed and patched): tmux-style tab/pane/space keys plus mine (`a` Keep awake, live ON/off, `b` submit, `e` Devin sessions, `s` keep, `r` reopen, `i` chat input, `/` shortcuts); `?` lists all |
 | `cmd+shift+e` | Devin sessions: list, archive or restore with Enter (`devin-sessions`, uses `devin-archive`) |
+| `cmd+shift+o` | find a file by name in the focused session's folder, newest first; ↑/↓ and Enter open it in `file-editor` (`omnisearch`). `cmd+p` stays Herdr's picker |
 | `cmd+l` | focus the input box of the Shepherdr chat on screen (`chat.focus`) |
 | `cmd+shift+c` | with text selected in a chat message: copy its Markdown source as plain text (`chat.copyraw`, a commit of my herdr-chat fork's `mine` branch); no selection, nothing copied; `cmd+c` is unchanged |
 | `cmd+1..9` | open the Nth session as the sidebar lists it now (`agent-sidebar.N`), each row shows its ⌘N, in `shepherdr-files` only; replaces `cmd+1..9` = tabs there (the order follows the list, so it moves with status) |
@@ -127,7 +129,7 @@ commit and re-run `./install.sh`.
 | Path | What |
 |---|---|
 | `keys.json`, `programs.json`, `settings.json`, `my-icons/` | merged into the app home |
-| `mods/keys-help/`, `mods/submit/`, `mods/markdown-pele/` | my mods |
+| `mods/keys-help/`, `mods/submit/`, `mods/markdown-pele/`, `mods/omnisearch/` | my mods |
 | `requests.md` | backlog written by `submit` (created on first use) |
 | `sources.tsv` | borrowed mods: repo, path, commit, license, default/optional |
 | `shepherdr.pin` | Shepherdr's fork and commit (branch `mine`; `docs/agents/shepherdr-fork.md`) |
