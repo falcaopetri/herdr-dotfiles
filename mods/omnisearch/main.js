@@ -2,7 +2,7 @@
 // over (the focused terminal's folder), newest modified first. Type to filter (every word typed must
 // be in the name, any case); ↑/↓ move, Enter or a click opens the file in file-editor as a tab
 // (tab.new with props {folder, file}, as the chat's file links do), Esc closes. Cloned from Shepherdr's
-// jump popup (its layout and keys), not a copy of its code. Local folders only. Listing and order:
+// jump popup (layout modelled on it), no code copied. Local folders only. Listing and order:
 // search.js (tested by search.test.js).
 
 import { View, div } from "gpui-kit";
@@ -18,10 +18,13 @@ export default class Omnisearch extends View {
     // The session's folder as the popup opens: the focused terminal's, else the shown space's.
     this.folder = focused()?.cwd ?? spaces().find((s) => s.active)?.folder ?? null;
     // Why nothing is listed, if so: a remote space (not supported yet), home or the root (too many files).
-    const active = spaces().find((s) => s.active);
-    this.blocked = !this.folder ? "No folder for this session."
-      : active?.machine ? "Remote folders are not listed yet."
-      : this.folder === home() || this.folder === "/" ? "Open a session in a project folder: home and the root are too big to list."
+    const f = focused();
+    const space = spaces().find((s) => s.id === f?.space) ?? spaces().find((s) => s.active);
+    this.folder = this.folder || null; // "" is the machine's home
+    const at = this.folder ? this.folder.replace(/\/+$/, "") || "/" : null;
+    this.blocked = !this.folder ? (space?.machine ? "Remote folders are not listed yet." : "No folder for this session.")
+      : space?.machine ? "Remote folders are not listed yet."
+      : at === "/" || at === home() || home().startsWith(at + "/") ? "Open a session in a project folder: home, the root and their parents are too big to list."
       : null;
     this.files = null; // null while the folder is read
     this.filtered = null; // the matches for the query, kept until it changes

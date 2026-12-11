@@ -116,3 +116,22 @@ test("relativeTime: now, minutes, hours, days, then the date", () => {
   assert.equal(relativeTime(now - 2 * 86_400_000, now), "2d ago");
   assert.equal(relativeTime(now - 30 * 86_400_000, now), new Date(now - 30 * 86_400_000).toLocaleDateString());
 });
+
+test("a Library folder below the top is still listed (only the top one is skipped)", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "omnisearch-"));
+  try {
+    mkdirSync(join(dir, "Library/a"), { recursive: true });
+    mkdirSync(join(dir, "src/Library"), { recursive: true });
+    writeFileSync(join(dir, "Library/a/top.md"), "x");
+    writeFileSync(join(dir, "src/Library/nested.md"), "x");
+    const { stdout } = await run("sh", ["-c", LIST_SCRIPT], { cwd: dir });
+    assert.deepEqual(parseListing(stdout).map((f) => f.path), ["src/Library/nested.md"]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a name with trailing spaces keeps them", () => {
+  const files = parseListing("1700 ./a/b.txt \n");
+  assert.equal(files[0].name, "b.txt ");
+});
