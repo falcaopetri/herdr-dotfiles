@@ -96,7 +96,7 @@ if [[ ${1:-} = --against-pins ]]; then
   git -C "$SHEPSRC" archive "$ssha" mods | tar -x -C "$PT/shep" 2>/dev/null || echo "note: shepherdr@${ssha:0:7} has no mods/ (the patches for its mods will be skipped by their own conditions)"
   for m in chat new-chat chat-menu chat-agents; do [[ -d "$PT/chat/herdr-app/mods/$m" ]] && cp -R "$PT/chat/herdr-app/mods/$m" "$PT/mods/$m"; done
   [[ -d "$PT/shep/mods/chat" ]] && cp -R "$PT/shep/mods/chat" "$PT/mods/chat.orig"
-  for m in tabs-tasks new-menu-tasks pane-chat; do [[ -d "$PT/shep/mods/$m" ]] && cp -R "$PT/shep/mods/$m" "$PT/mods/$m"; done
+  for m in tabs-tasks new-menu-tasks pane-chat tasks; do [[ -d "$PT/shep/mods/$m" ]] && cp -R "$PT/shep/mods/$m" "$PT/mods/$m"; done
   APP="$PT"; backup() { :; }; HERDR_CHAT=0; [[ -f "$PT/mods/new-chat/mod.json" ]] && HERDR_CHAT=1; KEEP_GOING=1
   for round in 1 2; do
     FAILED=(); source "$HERE/integrations/apply-all.sh" >"$PT/out.txt" 2>&1 || bad "round $round aborted"
