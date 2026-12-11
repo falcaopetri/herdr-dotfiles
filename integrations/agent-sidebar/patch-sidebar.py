@@ -114,7 +114,7 @@ EDITS.append((
     "    const on = row.focused;\n    const picked",
     "    const onScreen = focused();\n"
     "    const on = (onScreen?.tab ? !row.inner && agents().some(a => a.address === row.address && a.tab === onScreen.tab) : row.focused);\n    const picked"))
-# 12. each of the first nine sessions shows its shortcut (the n of agent-sidebar.<n>, counted like the key does: sub-agents not counted).
+# 11. each of the first nine sessions shows its shortcut (the n of agent-sidebar.<n>, counted like the key does: sub-agents not counted).
 EDITS.append((
     "    const picked = this.selected === row.address;\n",
     "    const picked = this.selected === row.address;\n"

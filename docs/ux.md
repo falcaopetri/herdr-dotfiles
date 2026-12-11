@@ -11,7 +11,7 @@ Status:
 - **PR?**: a patch that is generic enough to offer upstream.
 - **mine**: my own mod or a key in `keys.json`, nothing upstream to track.
 
-Last reviewed against: herdr-chat 0.7.0+ (fork branch `mine` at `d568835`, on ChmaraX `c9dda7d`), agent-sidebar `88c609d`, file-editor and editor-links (powertools `5550605e`, Apache-2.0, `sources.tsv`), file-explorer (same), preview-plus `06f1555`, better-search `35425e6`, Shepherdr `68be781` (2026-11-28), pele 1.13.0 (`pele.pin`).
+Last reviewed against: herdr-chat 0.7.0+ (fork branch `mine` at `d568835`, on ChmaraX `c9dda7d`), agent-sidebar `22406a8`, file-editor and editor-links (powertools `5550605e`, Apache-2.0, `sources.tsv`), file-explorer (same), preview-plus `06f1555`, better-search `35425e6`, Shepherdr `68be781` (2026-11-28), pele 1.13.0 (`pele.pin`).
 
 HD-29 (2026-12-11): the agent-sidebar pin 22406a8 has upstream's ⌥1–9 and hidden-label fixes (#1, #2), so the `herdr.task` patch and the `patch-launcher-keys.py` reference are gone. Drafts for the rest: `.scratch/upstream/drafts.md` (not posted).
 
@@ -30,10 +30,10 @@ HD-29 (2026-12-11): the agent-sidebar pin 22406a8 has upstream's ⌥1–9 and hi
 | The row's ✕ (two clicks) ends the session on purpose, archives a Devin one, closes its tab | patch | `agent-sidebar/patch-close.py`, ticket 03 | checked 2026-11-27: upstream's ✕ is only `pane.close` (or `terminal.kill` with no pane), so the agent keeps running behind a closed chat and Devin is never archived. Still needed |
 | `cmd+n` launcher: `option+1..9` starts the Nth program | upstream | the mod reads the digit from the keystroke (jeffarese/herdr-agents-sidebar#1, 32b27ea, in our pin 22406a8); `keys.json` `mod:agent-sidebar` alt-1..9 still hands the key to the mod | |
 | Launcher starts agents as herdr-chat chats | patch | `patch-launcher.py` | never (herdr-chat-specific) |
-| The scheduler's own session (`herdr-automations`) is not listed | upstream | the mod skips `herdr.hidden` terminals; checked live 2026-11-27: it is not an agent and not listed | |
+| The scheduler's own session (`herdr-automations`) is not listed | upstream | the mod skips `herdr.hidden` terminals; checked live 2026-11-27: it is not an agent and not listed. `patch-sidebar.py` item 10 also filters it: drop that item once a live check shows upstream alone hides it | |
 | The space name shown beside a session in status grouping | falta | dropped: `patch-space-name.py` did not survive the layout change; "group by space" covers most of it | decide if I miss it |
 | Rename a session in place | upstream | the mod (F2, row action) | |
-| Tasks must not appear in the left sidebar | upstream setting | the sidebar's "Hide terminals with these labels", set to `herdr.task` (jeffarese/herdr-agents-sidebar#2, 22406a8). HD-29 removed the patch: set it once in the sidebar's settings | after a fresh install, check the setting is still there |
+| Tasks must not appear in the left sidebar | upstream | the sidebar's "Hide terminals with these labels" (jeffarese/herdr-agents-sidebar#2, 22406a8), set to `herdr.task` by `install.sh` step 4c-4f3 in the app's `shared.json` (HD-29 removed the old patch) | after the next install, check that the sidebar hides a task's session |
 | One title for a session on the tab and in the sidebar | patch | `session-goal/` (`goal.js` `resolveTitle`; tickets 06 and 19, ADR 0001) | never (Herdr has no goal) |
 | Every session starts with a goal that becomes its title | patch + fork | `session-goal/` (launcher Goal step, "sem goal" marker, `cmd+shift+g`); Plate opens a chat with `goal` and `model` tab props (branch `feat/goal-model` of the fork, cherry-picked into `mine`; not yet checked in the window); click-to-edit on the tab stays `falta` | never |
 | Optional name when starting an agent from the launcher | falta | ticket 07 | |
