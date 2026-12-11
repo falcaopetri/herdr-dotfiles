@@ -90,6 +90,7 @@ purpose (see its comment).
 - Match the existing style of `install.sh`: `set -euo pipefail`, idempotent, back up before replacing.
 - After changing install behavior, keys or the file layout, update the README in the same change.
 - `docs/ux.md` lists the UX I want and how each item is delivered (upstream, patch, falta). Update it in the same change that adds, drops or re-anchors a patch, moves a pin or closes a ticket; on a pin bump, re-read the mod's new `feat:` commits against it and mark what became `upstream`.
+- Workers may push `task/*` branches to the fork `falcaopetri/herdr-chat` (the herdr-chat suite then runs in its CI, `docs/agents/fork.md`), never `mine` or `main`, never force.
 - Commit only when asked. Messages are short and imperative, in English, like the existing log
   (`Add cmd+l: focus the on-screen Shepherdr chat input`).
 - Shepherdr's source is at `~/src/shepherdr` (docs in `docs/`, e.g. `settings.md`, `parity/dialogs.md`). Read it for how its

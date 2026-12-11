@@ -19,12 +19,16 @@ A change belongs in a `feat/*` branch when ChmaraX could take it as it is: nothi
 
 ## Verify before every push
 
-`bin/fork-check [worktree]` (add `--quick` to skip `npm test`). It prints `FORK-CHECK OK` or `FORK-CHECK FAILED`; read that line, never a filtered tail of the steps. Each step has a timeout (`FORK_CHECK_T_TYPECHECK` 120s, `FORK_CHECK_T_CHECKER` 60s per attempt, `FORK_CHECK_T_TEST` 600s); a timeout prints the step's log tail and `FORK-CHECK FAILED: timeout in <step>`. A `herdr-app check` that does not connect is retried once.
+`bin/fork-check [worktree]` (add `--quick` to skip the touched tests and the suite). It prints `FORK-CHECK OK` or `FORK-CHECK FAILED`; read that line, never a filtered tail of the steps. Each step has a timeout (`FORK_CHECK_T_TYPECHECK` 120s, `FORK_CHECK_T_CHECKER` 60s per attempt, `FORK_CHECK_T_TEST` 600s, `FORK_CHECK_T_CI` 1800s for the CI wait); a timeout prints the step's log tail and `FORK-CHECK FAILED: timeout in <step>`. A `herdr-app check` that does not connect is retried once.
 
-Tests while you work: run only the files you touched, `node --test tests/host/<file>.test.ts` (seconds). The full suite (64 files, many with real waits of 5 to 40 s; minutes, more under load) runs once, through `bin/fork-check`, before `ready` and after a review fix. Do not run `npm test` by hand: `fork-check` holds a lock (`/tmp/herdr-fork-test.lock`) so two workers never run the suite at the same time.
-- `herdr-app check` runs on `chat` and `new-chat` only: `chat-agents` and `chat-menu` need files the installer generates.
-- Run one test file per `node --test` call: two Devin test files in one call hang their hosts.
-- macOS `sed -i` needs `-i ''`. Edit source text with a short Python script that asserts each anchor matches once.
+It runs, in order:
+- the typecheck and `herdr-app check` of `chat` and `new-chat` (`chat-agents` and `chat-menu` need files the installer generates);
+- the test files the change touches (`tests/host/*.test.ts` committed since `FORK_CHECK_BASE`, default `origin/mine`, or staged or unstaged), one `node --test` per file (seconds);
+- the full host suite (64 files, many with real waits of 5 to 40 s), which runs in GitHub CI, not on this Mac: on a `task/*` branch, fork-check pushes the branch to the fork (`falcaopetri/herdr-chat`; a plain push, never `--force`, refused if the fork has other commits on that branch), waits for the CI run of that commit (`.github/workflows/ci.yml`, which runs on `task/**` pushes), prints its URL and, on a failure, the tail of the failed jobs' log. Commit first: CI tests the commit, and fork-check refuses a dirty worktree.
+
+Reviewers read that CI result; they do not rerun the suite. Branches that are not `task/*` (`feat/*`, `mine`) and `bin/fork-check --local-suite` run the full suite here instead, with `npm test` under the lock (`/tmp/herdr-fork-test.lock`), so two workers never run it at the same time: use it when GitHub is down. Do not run `npm test` by hand.
+
+Workers may push `task/*` branches to the fork, and nothing else: never `mine` or `main`, never a force push. Only the Assistant merges a task branch into `mine`.
 
 ## Try a mod change in the live app
 

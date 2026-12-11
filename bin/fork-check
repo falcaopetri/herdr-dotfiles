@@ -1,14 +1,21 @@
 #!/usr/bin/env bash
-# Checks a herdr-chat fork worktree before it is pushed: typecheck, `herdr-app check` of the mods the repo can check on their
-# own (chat, new-chat; chat-agents and chat-menu need files the installer generates), then the host suite.
+# Checks a herdr-chat fork worktree before it is pushed or made ready. Local: typecheck, `herdr-app check` of the mods the
+# repo can check on their own (chat, new-chat; chat-agents and chat-menu need files the installer generates), and the test
+# files the change touches. The full host suite runs in GitHub CI: on a task/* branch this pushes the branch to the fork
+# (plain push, never force), waits for the push's CI run (.github/workflows/ci.yml on the fork) and prints its URL; on a
+# failure it prints the failed jobs' log. Any other branch, or --local-suite, runs the full suite here under a lock.
 # Fails loud on the first step that does not pass, and ends with one line either way. Never filter its output.
 # Every step has a timeout: a step that runs past it ends the check with the last lines of that step's log and, as the
 # last line, `FORK-CHECK FAILED: timeout in <step>`. A herdr-app checker that does not connect is retried once.
-# Usage: bin/fork-check [worktree] [--quick]     (default: the current folder; --quick skips `npm test`, minutes)
-# Timeouts in seconds, overridable: FORK_CHECK_T_TYPECHECK (120), FORK_CHECK_T_CHECKER (60 per attempt), FORK_CHECK_T_TEST (600).
+# Usage: bin/fork-check [worktree] [--quick] [--local-suite]
+#   --quick        typecheck and herdr-app checks only: no touched tests, no suite, no CI
+#   --local-suite  the full host suite here (minutes; under the lock), not CI
+# Env: FORK_CHECK_BASE (origin/mine: where the touched files are counted from), FORK_CHECK_REPO (falcaopetri/herdr-chat).
+# Timeouts in seconds, overridable: FORK_CHECK_T_TYPECHECK (120), FORK_CHECK_T_CHECKER (60 per attempt), FORK_CHECK_T_TEST (600),
+# FORK_CHECK_T_CI (1800: the wait for the CI run).
 set -euo pipefail
-dir="$PWD"; quick=0
-for a in "$@"; do case "$a" in --quick) quick=1 ;; *) dir="$a" ;; esac; done
+dir="$PWD"; quick=0; local_suite=0
+for a in "$@"; do case "$a" in --quick) quick=1 ;; --local-suite) local_suite=1 ;; *) dir="$a" ;; esac; done
 cd "$dir"
 [[ -f herdr-app/mods/chat/mod.json && -f package.json ]] || { echo "fork-check: $dir is not a herdr-chat worktree" >&2; exit 2; }
 [[ -e node_modules ]] || { echo "fork-check: no node_modules in $dir (npm ci, or link another worktree's)" >&2; exit 2; }
@@ -16,7 +23,9 @@ cd "$dir"
 T_TYPECHECK="${FORK_CHECK_T_TYPECHECK:-120}"
 T_CHECKER="${FORK_CHECK_T_CHECKER:-60}"
 T_TEST="${FORK_CHECK_T_TEST:-600}"
-for t in "$T_TYPECHECK" "$T_CHECKER" "$T_TEST"; do
+T_CI="${FORK_CHECK_T_CI:-1800}"
+FORK_REPO="${FORK_CHECK_REPO:-falcaopetri/herdr-chat}"
+for t in "$T_TYPECHECK" "$T_CHECKER" "$T_TEST" "$T_CI"; do
     [[ $t =~ ^[1-9][0-9]*$ ]] || { echo "fork-check: timeouts must be whole seconds, got '$t'" >&2; exit 2; }
 done
 
@@ -132,8 +141,8 @@ for m in herdr-app/mods/chat/ herdr-app/mods/new-chat/; do
   run_checker "$m"
 done
 
-# One full suite at a time on this Mac: two at once (two workers) push the load past 20 and the timing tests fail.
-# The lock is a folder; a lock whose pid is gone is taken over.
+# npm test under the lock: one full suite at a time on this Mac (two at once, two workers, push the load past 20 and the
+# timing tests fail). The lock is a folder; a lock whose pid is gone is taken over.
 LOCK=/tmp/herdr-fork-test.lock
 take_test_lock() {
   local waited=0 pid
@@ -147,13 +156,94 @@ take_test_lock() {
   trap 'rm -f /tmp/herdr-fork-test.lock/pid; rmdir /tmp/herdr-fork-test.lock 2>/dev/null || true' EXIT
 }
 
-if [[ $quick = 0 ]]; then
+full_suite_here() {
   take_test_lock
   step "npm test"
-  log="$logdir/npm-test.log"
+  local log="$logdir/npm-test.log"
   run_step "npm test" "$T_TEST" "$log" npm test
   grep -q "^ℹ fail 0" "$log" || { tail -n 30 "$log" >&2; fail "npm test: no 'ℹ fail 0' line"; }
   tail -n 12 "$log"
+}
+
+# The test files this change touches: committed since the base, staged, or unstaged, one `node --test` per file.
+touched_tests() {
+  local base="${FORK_CHECK_BASE:-origin/mine}"
+  {
+    git diff --name-only --diff-filter=ACMR "$base...HEAD" 2>/dev/null || true
+    git diff --name-only --diff-filter=ACMR HEAD
+    git ls-files --others --exclude-standard
+  } | { grep -E '^tests/host/.*\.test\.ts$' || true; } | sort -u
+}
+
+# ci_suite <branch>: the full suite is the fork's CI run of this commit. Plain push of the branch (refused, never forced,
+# if the fork has other commits on it), then the run for this commit, watched to its end.
+ci_suite() {
+  local branch="$1" sha run_id url ret waited=0 wlog
+  if [[ -n "$(git status --porcelain)" ]]; then
+    fail "uncommitted changes: CI tests the commit, not the working tree; commit them, or --local-suite"
+  fi
+  sha="$(git rev-parse HEAD)"
+  step "push $branch to the fork"
+  if ! git push origin "HEAD:refs/heads/$branch" >"$logdir/push.log" 2>&1; then
+    tail -n 30 "$logdir/push.log" >&2
+    fail "push of $branch to the fork refused (no force: the fork has other commits on it, or it is not a fast-forward)"
+  fi
+  tail -n 3 "$logdir/push.log"
+  step "wait for the CI run of $(git rev-parse --short HEAD)"
+  while :; do
+    run_id="$(gh run list --repo "$FORK_REPO" --branch "$branch" --event push --limit 20 --json databaseId,headSha \
+      --jq ".[] | select(.headSha == \"$sha\") | .databaseId" 2>"$logdir/gh.log" | head -n 1 || true)"
+    [[ -n $run_id ]] && break
+    if (( waited >= 120 )); then
+      tail -n 10 "$logdir/gh.log" >&2
+      fail "no CI run for $sha on $branch in 120s (is Actions on for $FORK_REPO?)"
+    fi
+    sleep 5; waited=$((waited + 5))
+  done
+  url="$(gh run view "$run_id" --repo "$FORK_REPO" --json url --jq .url)"
+  echo "CI run: $url"
+  wlog="$logdir/ci-watch.log"
+  ret=0
+  run_timed "$T_CI" "$wlog" gh run watch "$run_id" --repo "$FORK_REPO" --exit-status --interval 20 || ret=$?
+  if [[ $ret -eq 124 ]]; then
+    tail -n 30 "$wlog" >&2
+    fail "timeout waiting for CI run $url (after ${T_CI}s)"
+  fi
+  if [[ $ret -ne 0 ]]; then
+    gh run view "$run_id" --repo "$FORK_REPO" --log-failed >"$logdir/ci-failed.log" 2>&1 || true
+    echo "failed job log (tail): $logdir/ci-failed.log" >&2
+    tail -n 80 "$logdir/ci-failed.log" >&2
+    fail "CI run failed: $url"
+  fi
+  echo "CI run passed: $url"
+  CI_URL="$url"
+}
+
+CI_URL=""
+branch="$(git rev-parse --abbrev-ref HEAD)"
+if [[ $quick = 1 ]]; then
+  echo "(--quick: no touched tests, no full suite, no CI)"
+elif [[ $local_suite = 1 || $branch != task/* ]]; then
+  [[ $local_suite = 1 ]] || echo "fork-check: '$branch' is not a task/* branch, so the full suite runs here (CI runs task/* branches)"
+  full_suite_here
+else
+  step "touched test files"
+  tests="$(touched_tests)"
+  if [[ -z $tests ]]; then
+    echo "(no touched tests/host files)"
+  fi
+  while IFS= read -r f; do
+    [[ -n $f ]] || continue
+    step "node --test $f"
+    log="$logdir/test-$(basename "$f").log"
+    run_step "node --test $f" "$T_TEST" "$log" node --test "$f"
+    grep -q "^ℹ fail 0" "$log" || { tail -n 30 "$log" >&2; fail "node --test $f: no 'ℹ fail 0' line"; }
+  done <<< "$tests"
+  ci_suite "$branch"
 fi
 rm -rf "$logdir"
-echo "FORK-CHECK OK: $(git rev-parse --short HEAD) in $dir"
+if [[ -n $CI_URL ]]; then
+  echo "FORK-CHECK OK: $(git rev-parse --short HEAD) in $dir (full suite: CI $CI_URL)"
+else
+  echo "FORK-CHECK OK: $(git rev-parse --short HEAD) in $dir"
+fi
