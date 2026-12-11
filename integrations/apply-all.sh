@@ -3,7 +3,7 @@
 # KEEP_GOING=1 (check.sh) it records the name in FAILED and goes on, so one run lists every patch a pin bump broke.
 FAILED=()
 patch() {
-  python3 -I "$HERE/integrations/$1" "$APP" && return 0
+  python3 -I "$HERE/integrations/$1" "$APP" "${@:2}" && return 0
   [[ -n ${KEEP_GOING:-} ]] || return 1
   FAILED+=("$1")
 }
@@ -14,6 +14,12 @@ patch() {
 if [[ -d "$APP/mods/chat" && $HERDR_CHAT = 0 ]]; then
   backup mods/chat; backup mods/pane-chat
   patch devin/chat/patch-chat.py
+fi
+
+# 4c-chat.orig. herdr-chat installed: Shepherdr's chat (mods/chat.orig, which the Tasks panel draws: chat-panel below) gets Devin's
+#     patch too. install.sh copies the pin's chat over it, so the patch is applied again on every install.
+if [[ $HERDR_CHAT = 1 && -f "$APP/mods/chat.orig/main.js" ]]; then
+  patch devin/chat/patch-chat.py chat.orig
 fi
 
 # 4d. Tabs name themselves (longwave/herdr-auto-tabs' names.js, plus Devin) from Shepherdr's tab bar: a small anchored patch to

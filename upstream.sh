@@ -9,11 +9,16 @@ titles() {
   gh api "repos/$1/commits?since=$since&per_page=15${3:+&path=$3}" -q ".[] | select(.sha != \"$2\") | \"       \" + .sha[0:7] + \" \" + (.commit.message | split(\"\\n\")[0])" 2>/dev/null || true
 }
 
+# Shepherdr is my fork too (falcaopetri/shepherdr, branch `mine`: upstream at the pin's base plus my commits): report the
+# fork's branch, and how far upstream's main (eliasstravik/shepherdr, where my PR goes) has moved on from the fork's `mine`.
 read -r srepo ssha < <(grep -v '^#' "$D/shepherdr.pin")
-head=$(gh api "repos/$srepo/commits/HEAD" -q .sha 2>/dev/null) || head=
+head=$(gh api "repos/$srepo/commits/mine" -q .sha 2>/dev/null) || head=
 if [[ -z $head ]]; then echo "?  shepherdr: $srepo unreachable"
 elif [[ $head == "$ssha" ]]; then echo "=  shepherdr"
 else echo "new  shepherdr: https://github.com/$srepo/compare/${ssha:0:7}...${head:0:7}"; fi
+behind=$(gh api "repos/$srepo/compare/mine...eliasstravik:main" -q .ahead_by 2>/dev/null || echo "?")
+[[ $behind == 0 || $behind == "?" ]] || echo "new  shepherdr upstream: eliasstravik/main is $behind commit(s) ahead of the fork's mine"
+[[ $behind == 0 || $behind == "?" ]] || gh api "repos/$srepo/compare/mine...eliasstravik:main" -q '.commits[-15:][] | "       " + .sha[0:7] + " " + (.commit.message | split("\n")[0])' 2>/dev/null || true
 
 # herdr-chat is my fork: report the fork's branch, and what upstream (ChmaraX) has that the fork lacks.
 read -r crepo csha < <(grep -v '^#' "$D/herdr-chat.pin")

@@ -32,8 +32,9 @@ tarball() { echo "$CACHE/${1//\//_}-$2.tar.gz"; }          # tarball <repo> <sha
 mkdir -p "$CACHE"
 if [[ $extra != *" --no-shepherdr "* ]]; then
   read -r srepo ssha < <(grep -v '^#' "$HERE/shepherdr.pin")
-  [[ -d "$SRC/.git" ]] || git clone -q --no-checkout "https://github.com/$srepo" "$SRC"
-  git -C "$SRC" cat-file -e "$ssha^{commit}" 2>/dev/null || { echo "fetch shepherdr@${ssha:0:7}"; git -C "$SRC" fetch -q origin; }
+  # origin is upstream (`shepherdr update` pulls it); the pinned commit comes from the fork (refs pin/*), which may be the only place it is.
+  [[ -d "$SRC/.git" ]] || git clone -q --no-checkout "https://github.com/eliasstravik/shepherdr" "$SRC"
+  git -C "$SRC" cat-file -e "$ssha^{commit}" 2>/dev/null || { echo "fetch shepherdr@${ssha:0:7}"; git -C "$SRC" fetch -q "https://github.com/$srepo" "+refs/heads/*:refs/remotes/pin/*"; }
 fi
 if [[ $extra != *" --no-herdr-chat "* ]]; then
   read -r crepo csha < <(grep -v '^#' "$HERE/herdr-chat.pin")
@@ -76,11 +77,17 @@ fi
 
 # 1. Shepherdr, at its pinned commit, from a stable clone ($SRC).
 #    --no-build: no web app/service (needs bun + tailscale; rerun without it to add them).
-if [[ $extra != *" --no-shepherdr "* && $HERDR_CHAT = 1 ]]; then
-  echo "skip  Shepherdr (herdr-chat's chat mod is installed: Shepherdr's installer would replace it; use --no-shepherdr to hide this)"
-elif [[ $extra != *" --no-shepherdr "* ]]; then
+if [[ $extra != *" --no-shepherdr "* ]]; then
   git -C "$SRC" checkout -q "$ssha"
-  "$SRC/install.sh" --no-build --yes --keys keep
+  if [[ $HERDR_CHAT = 1 ]]; then
+    # herdr-chat's chat mod is installed, so Shepherdr's installer (which would replace it) is not run. The Tasks panel draws
+    # Shepherdr's chat from mods/chat.orig (integrations/chat-panel/patch-panel.py), which is kept fresh from the pin here.
+    echo "chat  Shepherdr's chat at the pin -> mods/chat.orig (the Tasks panel draws it)"
+    backup mods/chat.orig; mkdir -p "$APP/mods/chat.orig"
+    rsync -a --delete --exclude mod.json "$SRC/mods/chat/" "$APP/mods/chat.orig/"
+  else
+    "$SRC/install.sh" --no-build --yes --keys keep
+  fi
 fi
 
 # 2. App files: programs.json (merged) and icons; keys.json is merged (this repo wins per key).
