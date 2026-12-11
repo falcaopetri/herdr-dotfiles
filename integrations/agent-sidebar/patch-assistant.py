@@ -58,8 +58,14 @@ function assistantTab(space) {
   const ps = panes();
   const agents = terminals().filter(k => k.state === "live"
     && (k.labels?.["herdr.role"] === "coordinator" || k.template === "assistant" || k.template === "coordinator"));
+  // In Chat mode the agent has no pane and no tab label: its chat pane (herdr.chat) says where it is (Shepherdr's coordinatorIn).
   return space.tabs.find(t => slots.some(s => s.tab === t.id && ps.some(p => p.pane === s.pane && p.tab === t.id))
-    || agents.some(k => k.labels?.["herdr.tab"] === t.id)) ?? null;
+    || agents.some(k => k.labels?.["herdr.tab"] === t.id)
+    || agents.some(k => ps.some(p => p.mod === "chat" && p.tab === t.id && p.pane === chatLabel(k.labels?.["herdr.chat"])))) ?? null;
+}
+// The pane id a herdr.chat label names (Shepherdr's chatLabel: the last part of the id).
+function chatLabel(pane) {
+  return pane ? String(pane).split("/").pop() : "";
 }
 // Shows the space's Assistant: its tab is selected, or the tab bar is asked to open one (it does, if none is there yet).
 function openAssistant(view) {
