@@ -134,6 +134,16 @@ run_checker() {
     done
 }
 
+branch="$(git rev-parse --abbrev-ref HEAD)"
+if [[ $quick = 0 && $local_suite = 0 && $branch = task/* ]]; then
+  if [[ -n "$(git status --porcelain)" ]]; then
+    fail "uncommitted changes: CI tests the commit, not the working tree; commit them, or --local-suite"
+  fi
+  if ! git rev-parse --verify -q "${FORK_CHECK_BASE:-origin/mine}^{commit}" >/dev/null; then
+    fail "FORK_CHECK_BASE ${FORK_CHECK_BASE:-origin/mine} is not a commit here (fetch the fork, or set FORK_CHECK_BASE)"
+  fi
+fi
+
 step "typecheck"
 run_step "typecheck" "$T_TYPECHECK" "$logdir/typecheck.log" npx tsc --noEmit -p .
 
@@ -193,9 +203,12 @@ ci_suite() {
   local branch="$1" sha run_id url ret waited=0 wlog
   sha="$(git rev-parse HEAD)" || fail "no commit in $dir"
   step "push $branch to the fork"
-  if ! git push "https://github.com/$FORK_REPO" "HEAD:refs/heads/$branch" >"$logdir/push.log" 2>&1; then
+  local pret=0
+  GIT_TERMINAL_PROMPT=0 run_timed 120 "$logdir/push.log" git push "https://github.com/$FORK_REPO" "HEAD:refs/heads/$branch" || pret=$?
+  if [[ $pret -ne 0 ]]; then
     tail -n 30 "$logdir/push.log" >&2
-    fail "push of $branch to the fork refused (no force: the fork has other commits on it, or it is not a fast-forward)"
+    if [[ $pret -eq 124 ]]; then fail "timeout in push to the fork (after 120s)"; fi
+    fail "push of $branch to the fork refused (exit $pret: no force; the fork has other commits on it, it is not a fast-forward, or the sign-in is missing)"
   fi
   tail -n 3 "$logdir/push.log"
   step "wait for the CI run of $(git rev-parse --short HEAD)"
@@ -237,12 +250,6 @@ elif [[ $local_suite = 1 || $branch != task/* ]]; then
   [[ $local_suite = 1 ]] || echo "fork-check: '$branch' is not a task/* branch, so the full suite runs here (CI runs task/* branches)"
   full_suite_here
 else
-  if [[ $branch = task/* && -n "$(git status --porcelain)" ]]; then
-    fail "uncommitted changes: CI tests the commit, not the working tree; commit them, or --local-suite"
-  fi
-  if [[ $local_suite = 0 ]] && ! git rev-parse --verify -q "${FORK_CHECK_BASE:-origin/mine}^{commit}" >/dev/null; then
-    fail "FORK_CHECK_BASE ${FORK_CHECK_BASE:-origin/mine} is not a commit here (fetch the fork, or set FORK_CHECK_BASE)"
-  fi
   step "touched test files"
   tests="$(touched_tests)"
   if [[ -z $tests ]]; then
