@@ -20,8 +20,9 @@ export default class Omnisearch extends View {
     // Why nothing is listed, if so: a remote space (not supported yet), home or the root (too many files).
     const f = focused();
     const space = spaces().find((s) => s.id === f?.space) ?? spaces().find((s) => s.active);
-    this.folder = this.folder || null; // "" is the machine's home
-    const at = this.folder ? this.folder.replace(/\/+$/, "") || "/" : null;
+    if (this.folder === "") this.folder = home(); // "" is the machine's home
+    if (this.folder) this.folder = this.folder.replace(/\/+$/, "") || "/"; // no doubled slash in the file path
+    const at = this.folder || null;
     this.blocked = !this.folder ? (space?.machine ? "Remote folders are not listed yet." : "No folder for this session.")
       : space?.machine ? "Remote folders are not listed yet."
       : at === "/" || at === home() || home().startsWith(at + "/") ? "Open a session in a project folder: home, the root and their parents are too big to list."
