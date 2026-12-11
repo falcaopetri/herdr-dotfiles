@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tries a herdr-chat fork worktree's change to one mod in the live app, and reverts it.
-# The change is the worktree's herdr-app/mods/<mod> against the commit herdr-chat.pin names (what install.sh installed),
-# committed or not. It is applied as a patch onto the live mod, so the anchored patches already there (integrations/) stay.
+# The change is the worktree's herdr-app/mods/<mod> since it met the commit herdr-chat.pin names (what install.sh installed):
+# the merge-base of the two, so a feat/* branch cut from upstream does not undo the fork's commits. Committed or not. It is applied as a patch onto the live mod, so the anchored patches already there (integrations/) stay.
 # Before applying, the live mod is saved whole in $APP/try-worktree/<mod>/backup; --revert copies it back byte for byte.
 # Usage: bin/try-worktree <worktree> [mod]           apply (mod defaults to chat)
 #        bin/try-worktree --revert [mod] [--force]   restore the saved copy (--force: even if the live mod was edited since)
@@ -69,6 +69,7 @@ apply_try() {
     pin="$(awk -F'\t' '!/^#/ && NF>=2 {print $2; exit}' "$ROOT/herdr-chat.pin")"
     [ -n "$pin" ] || die "no commit in herdr-chat.pin"
     git -C "$wt" cat-file -e "$pin^{commit}" 2>/dev/null || die "$pin (herdr-chat.pin) is not in $wt's repository: fetch it"
+    base="$(git -C "$wt" merge-base "$pin" HEAD)" || die "$wt's HEAD and $pin share no history"
 
     untracked="$(git -C "$wt" ls-files --others --exclude-standard -- "herdr-app/mods/$mod")"
     [ -z "$untracked" ] || die "new files not in git: git -C $wt add -N them first:
@@ -80,9 +81,9 @@ $ignored" >&2
     work="$(mktemp -d "${TMPDIR:-/tmp}/try-worktree.XXXXXX")"
     trap 'rm -rf "$work"' EXIT
     patch="$work/$mod.patch"
-    git -C "$wt" diff --binary --relative="herdr-app/mods/$mod" "$pin" -- "herdr-app/mods/$mod" > "$patch"
+    git -C "$wt" diff --binary --relative="herdr-app/mods/$mod" "$base" -- "herdr-app/mods/$mod" > "$patch"
     if [ ! -s "$patch" ]; then
-        echo "nothing to try: herdr-app/mods/$mod in $wt is the same as $pin"
+        echo "nothing to try: herdr-app/mods/$mod in $wt is the same as $base (where it meets $pin)"
         exit 0
     fi
 
@@ -93,14 +94,14 @@ $ignored" >&2
 
     mkdir -p "$state"
     cp -Rp "$live" "$state/backup"
-    (cd "$live" && git apply "$patch") || { rm -rf "$live"; cp -Rp "$state/backup" "$live"; rm -rf "$state"; die "apply failed; restored $live"; }
+    (cd "$live" && git apply "$patch") || { rm -rf "$live"; cp -Rp "$state/backup" "$live"; rm -rf "$state"; rmdir "$APP/try-worktree" 2>/dev/null || true; die "apply failed; restored $live"; }
     if tree_sum "$live" | cmp -s - <(tree_sum "$state/backup"); then
-        rm -rf "$live"; cp -Rp "$state/backup" "$live"; rm -rf "$state"
+        rm -rf "$live"; cp -Rp "$state/backup" "$live"; rm -rf "$state"; rmdir "$APP/try-worktree" 2>/dev/null || true
         die "the patch changed no file in $live; restored it"
     fi
     tree_sum "$live" > "$state/after.sum"
 
-    echo "tried: $wt ($(git -C "$wt" rev-parse --short "$pin")..worktree) on $live"
+    echo "tried: $wt (from $(git -C "$wt" rev-parse --short "$base"), the pin is $(git -C "$wt" rev-parse --short "$pin")) on $live"
     echo "revert: bin/try-worktree --revert $mod"
     echo "errors, if any, are in $APP/*.error"
 }

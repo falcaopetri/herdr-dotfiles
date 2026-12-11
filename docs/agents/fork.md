@@ -26,7 +26,7 @@ A change belongs in a `feat/*` branch when ChmaraX could take it as it is: nothi
 
 ## Try a mod change in the live app
 
-`bin/try-worktree <worktree> [mod]` (mod defaults to `chat`) applies the worktree's change to `herdr-app/mods/<mod>` on the live app, so Herdr redraws it in about a second. The change is the worktree's `herdr-app/mods/<mod>` against the commit `herdr-chat.pin` names, committed or not. It is applied as a patch: the live mod already carries the anchored patches from `integrations/`, and they stay.
+`bin/try-worktree <worktree> [mod]` (mod defaults to `chat`) applies the worktree's change to `herdr-app/mods/<mod>` on the live app, so Herdr redraws it in about a second. The change is the worktree's `herdr-app/mods/<mod>` since it met the commit `herdr-chat.pin` names (the merge-base of the two, so a `feat/*` cut from upstream keeps the fork's commits out of it), committed or not. It is applied as a patch: the live mod already carries the anchored patches from `integrations/`, and they stay.
 - Before it applies, the whole live mod is saved in `~/.config/herdr-app/try-worktree/<mod>/backup`. `bin/try-worktree --revert [mod]` copies it back, byte for byte. It refuses if the live mod was edited since the try (`--force` restores anyway: edits made since the try are lost, and so is an `install.sh` run during it).
 - One try per mod at a time: a second apply refuses until the first is reverted.
 - A diff that does not apply changes nothing (`git apply --check` first). Its context lines must match the live mod, so a change near a line an installed patch touched does not apply; that is the cue to write the change as a patch or a `mine:` commit.
