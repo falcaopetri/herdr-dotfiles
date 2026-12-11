@@ -61,7 +61,7 @@ Last reviewed against: herdr-chat 0.7.0+ (fork branch `mine` at `d568835`, on Ch
 | A Devin worker that needs an approval shows Devin's own prompt at once, and the Assistant gets one "blocked" news line (HD-30) | patch | `chat-panel/ask-hook.sh` exits at once when `DEVIN_PROJECT_DIR` is set (no 30-min wait); the news comes from Devin's status hook | never, while Devin can't show a Shepherdr card |
 | A closed chat tab comes back as a chat | patch | `reopen/patch-chat.py` (+ `chat-keepalive/patch-reopen.py`: un-archives Devin) | never |
 | Agents start as chats from the `+` of the tab bar | patch | `new-menu/` | |
-| "Assistant" in the `cmd+n` menu | falta | open request 2026-11-21 | |
+| "Assistant" in the `cmd+n` menu: the last program of the launcher, shows the space's Assistant (selects its tab, or opens one through `coordinator.openreq`) and closes it; hidden on another machine and without tabs-tasks (HD-23) | patch | `agent-sidebar/patch-assistant.py` (step 4f, after `patch-launcher.py`; it adds the entry after the agents, so their ⌥N numbers do not move) | upstream lists a space's Assistant in its launcher |
 
 ## Files
 
