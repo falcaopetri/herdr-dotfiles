@@ -2,4 +2,4 @@
 # My fork, branch `mine`: eliasstravik/shepherdr at 3e376f1 plus the commits I want until upstream takes them (docs/agents/shepherdr-fork.md).
 # The base is held at 3e376f1 on purpose: by 68be781 (2026-11-27) upstream's mods/ (chat, tabs-tasks, new-menu-tasks, pane-chat) and layouts/ are gone,
 # and my layout shepherdr-files and its patches are built on them. Move it only after reading docs/ux.md and the new tree.
-falcaopetri/shepherdr	68d9540f8b1456f8276d313cfc2c7f8c47f02b09
+falcaopetri/shepherdr	97c9e0fbce87895eec59822337258b09ff22e215
