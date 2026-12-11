@@ -1,4 +1,4 @@
 # herdr-chat (chat view over agents): repo, commit. My fork, branch `mine`: ChmaraX's main plus the topic branches that are also PRs
 # (feat/devin-provider, feat/cache-chip) and the few commits that are only mine. Move it: rebase the topic branches on ChmaraX/main,
 # re-merge them into `mine`, push, then put the new `mine` commit here.
-falcaopetri/herdr-chat	6ecbcf183ae5d733c56abc8c5fea7fa827dd2e62
+falcaopetri/herdr-chat	d49108700f319271581919c5adbc8372ab1fcc6d
