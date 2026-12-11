@@ -1,0 +1,65 @@
+#!/usr/bin/env node
+// Times how long a task's chat takes to read its transcript (HD-26, ticket 40): the shell page read Shepherdr's chat
+// runs (core/chat-log.js LOG, `log page`, the newest PAGE messages) and the JS parse of its records. Nothing is drawn:
+// it is the part of "click a task, Chat tab" that waits on the transcript, measured on the machine as it is now.
+// Claude Code transcripts (the kind a Claude task worker writes). Needs Node 22.7 or later (ESM, no package.json).
+// Usage: bin/chat-page-timing [--pages 200,50] [--runs 3] <transcript.jsonl>...
+//   --pages   messages per page to read (the Tasks panel's chat reads 200: PAGE in mods/chat/shepherdr/core/chat-reader.js)
+//   --runs    runs per size; the median is printed
+// The chat-log code is read from the app home's copy (mods/chat/shepherdr/core, what the Tasks panel runs with herdr-chat
+// installed; it has Devin's line in LOG too), else from the pinned Shepherdr clone (~/src/shepherdr, Shepherdr's original
+// chat, which the Tasks panel runs only without herdr-chat). The output names the copy it used.
+// Prints the load average too: the same read is slower under load.
+import { execFile } from "node:child_process";
+import { statSync, existsSync } from "node:fs";
+import { homedir, loadavg } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { performance } from "node:perf_hooks";
+
+const args = process.argv.slice(2);
+const opt = (name, def) => { const i = args.indexOf(name); if (i < 0) return def; const v = args[i + 1]; args.splice(i, 2); return v; };
+const USAGE = "usage: bin/chat-page-timing [--pages 200,50] [--runs 3] <transcript.jsonl>...";
+const pages = String(opt("--pages", "200")).split(",").map(Number);
+const runs = Number(opt("--runs", "3"));
+const files = args;
+if (!files.length || !pages.every((n) => Number.isInteger(n) && n > 0) || !Number.isInteger(runs) || runs < 1) {
+  console.error(USAGE);
+  process.exit(2);
+}
+
+const appHome = process.env.HERDR_APP_HOME ?? join(homedir(), ".config", "herdr-app");
+const copies = [join(appHome, "mods/chat/shepherdr/core"), join(homedir(), "src/shepherdr/mods/chat/core")];
+const core = copies.find((d) => existsSync(join(d, "chat-log.js")));
+if (!core) { console.error("no chat-log.js found (app home copy or ~/src/shepherdr)"); process.exit(1); }
+const { LOG, records, Conversation } = await import(pathToFileURL(join(core, "chat-log.js")).href);
+
+const sh = (script, argv) => new Promise((res, rej) => execFile("sh", ["-c", script, ...argv], { maxBuffer: 1 << 30 },
+  (e, stdout) => (e ? rej(e) : res(stdout))));
+const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+
+console.log(`chat-log: ${core}`);
+console.log(`load average (1 min): ${loadavg()[0].toFixed(1)}`);
+console.log("transcript | size | page | read (ms) | parse (ms) | records");
+for (const file of files) {
+  if (!existsSync(file)) { console.error(`missing: ${file}`); process.exitCode = 1; continue; }
+  const bytes = statSync(file).size;
+  for (const page of pages) {
+    const reads = [], parses = [];
+    let recs = 0;
+    for (let i = 0; i < runs; i++) {
+      const t0 = performance.now();
+      const out = await sh(LOG, ["log", "page", file, "999999999999999", String(page)]);
+      const t1 = performance.now();
+      const { head, records: rs } = records(out);
+      if (head[0] !== "P") throw new Error(`unexpected page output for ${file}: ${out.slice(0, 80)}`);
+      const conv = new Conversation("claude");
+      conv.feed(rs);
+      reads.push(t1 - t0);
+      parses.push(performance.now() - t1);
+      recs = rs.length;
+    }
+    const name = file.split("/").pop();
+    console.log(`${name.slice(0, 12)}… | ${(bytes / 1e6).toFixed(1)} MB | ${page} | ${median(reads).toFixed(0)} | ${median(parses).toFixed(0)} | ${recs}`);
+  }
+}
