@@ -109,7 +109,7 @@ EDITS.append((
 EDITS.append((
     "    const all = holdDone(dropLeaving(built, ",
     "    const all = holdDone(dropLeaving(built.filter(r => r.title !== \"herdr-automations\"), "))
-# 11. the row of the session on screen stays painted also when it is shown as a chat pane (focused().agent / pane), not only as a terminal.
+# 11b. the row of the session on screen stays painted also when it is shown as a chat pane (focused().agent / pane), not only as a terminal.
 EDITS.append((
     "    const on = row.focused;\n    const picked",
     "    const onScreen = focused();\n"
@@ -137,9 +137,9 @@ MARKS = [
     "let cut = null;",                                    # 8 sub-agent folding (supersedes 7's second line)
     "kids-${row.address}",                                # 9 sub-agent chevron
     "const all = holdDone(dropLeaving(built.filter(",     # 10 automations filtered out
-    "const onScreen = focused();",                        # 12 row painted on screen
-    "const num = row.inner",                              # 13 shortcut numbers
-    "whitespace_nowrap().text_size(10)",                  # 14 shortcut drawn
+    "const onScreen = focused();",                        # 11b row painted on screen
+    "const num = row.inner",                              # 11 shortcut numbers
+    "whitespace_nowrap().text_size(10)",                  # 11 shortcut drawn
 ]
 assert len(MARKS) == len(EDITS), "patch-sidebar.py: one marker per edit"
 missing = []

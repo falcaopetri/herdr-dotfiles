@@ -165,15 +165,6 @@ fi
 #         patches with an apply.sh, agent-sidebar, new-menu): one list, integrations/apply-all.sh, which check.sh also replays.
 source "$HERE/integrations/apply-all.sh"
 
-# 4c-4f3. agent-sidebar hides Shepherdr's task sessions (terminals labelled herdr.task): upstream's setting "Hide terminals with
-#         these labels" (jeffarese/herdr-agents-sidebar #2) keeps them in the app's shared.json, empty by default. Merged in once:
-#         the other settings stay, and a label already there is not added twice. The app redraws on a change to shared.json.
-if [[ -f "$APP/mods/agent-sidebar/main.js" && -f "$APP/shared.json" ]]; then
-  backup shared.json
-  jq '."agent-sidebar.settings" = ((."agent-sidebar.settings" // {}) | .hiddenLabels = (((.hiddenLabels // []) + ["herdr.task"]) | unique))' \
-    "$APP/shared.json" > "$APP/shared.json.tmp" && mv "$APP/shared.json.tmp" "$APP/shared.json"
-fi
-
 # 4g. Agents open in chat view: a small anchored addition to pane-chat (once per terminal). Re-applied on every install;
 #     `shepherdr update` undoes it until then.
 # DISABLED: the loop made tabs flap (it focused chats that were already open). Re-enable after fixing patch-auto-chat.py.
