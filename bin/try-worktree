@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+# Tries a herdr-chat fork worktree's change to one mod in the live app, and reverts it.
+# The change is the worktree's herdr-app/mods/<mod> since it met the commit herdr-chat.pin names (what install.sh installed):
+# the merge-base of the two, so a feat/* branch cut from upstream does not undo the fork's commits. Committed or not. It is applied as a patch onto the live mod, so the anchored patches already there (integrations/) stay.
+# Before applying, the live mod is saved whole in $APP/try-worktree/<mod>/backup; --revert copies it back byte for byte.
+# Usage: bin/try-worktree <worktree> [mod]           apply (mod defaults to chat)
+#        bin/try-worktree --revert [mod] [--force]   restore the saved copy (--force: even if the live mod was edited since)
+# Env: HERDR_APP_HOME (default ~/.config/herdr-app). Point it at a copy of the app home to test without touching the live app.
+set -euo pipefail
+
+die() { echo "try-worktree: $*" >&2; exit 1; }
+
+revert=0; force=0; n=0; first=""; second=""
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --revert) revert=1 ;;
+        --force) force=1 ;;
+        -h|--help) sed -n '2,8p' "$0"; exit 0 ;;
+        -*) die "unknown option: $1" ;;
+        *)
+            n=$((n + 1))
+            case $n in
+                1) first="$1" ;;
+                2) second="$1" ;;
+                *) die "too many arguments" ;;
+            esac
+            ;;
+    esac
+    shift
+done
+
+if [ "$revert" -eq 1 ]; then
+    [ -z "$second" ] || die "--revert takes at most one mod name"
+    mod="${first:-chat}"
+else
+    [ "$force" -eq 0 ] || die "--force only goes with --revert"
+    [ -n "$first" ] || die "usage: bin/try-worktree <worktree> [mod]  |  bin/try-worktree --revert [mod]"
+    mod="${second:-chat}"
+fi
+case "$mod" in ""|*/*|.*) die "bad mod name: $mod" ;; esac
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+APP="${HERDR_APP_HOME:-$HOME/.config/herdr-app}"
+live="$APP/mods/$mod"
+state="$APP/try-worktree/$mod"
+
+# Digest of every file under a folder, by path, so a changed folder shows.
+tree_sum() { (cd "$1" && find . -type f -exec shasum {} + | LC_ALL=C sort); }
+
+# restore: puts the saved copy back over the live mod and drops the state (the one place that does it).
+restore() {
+    rm -rf "$live"
+    cp -Rp "$state/backup" "$live"
+    rm -rf "$state"
+    rmdir "$APP/try-worktree" 2>/dev/null || true
+}
+
+revert_try() {
+    [ -d "$state/backup" ] || die "nothing to revert for $mod: no $state/backup"
+    [ -d "$live" ] || die "no live mod at $live"
+    if [ "$force" -eq 0 ] && ! tree_sum "$live" | cmp -s - "$state/after.sum"; then
+        die "$live was edited since the try; --force restores the saved copy anyway (your edits are lost)"
+    fi
+    restore
+    echo "reverted: $live is the copy saved before the try"
+}
+
+apply_try() {
+    wt="$first"
+    [ -d "$wt/herdr-app/mods/$mod" ] || die "$wt has no herdr-app/mods/$mod (a herdr-chat worktree?)"
+    [ -d "$live" ] || die "no live mod at $live (run install.sh first)"
+    [ ! -e "$state" ] || die "already tried: $state exists; run bin/try-worktree --revert $mod first"
+
+    pin="$(awk -F'\t' '!/^#/ && NF>=2 {print $2; exit}' "$ROOT/herdr-chat.pin")"
+    [ -n "$pin" ] || die "no commit in herdr-chat.pin"
+    git -C "$wt" cat-file -e "$pin^{commit}" 2>/dev/null || die "$pin (herdr-chat.pin) is not in $wt's repository: fetch it"
+    base="$(git -C "$wt" merge-base "$pin" HEAD)" || die "$wt's HEAD and $pin share no history"
+
+    untracked="$(git -C "$wt" ls-files --others --exclude-standard -- "herdr-app/mods/$mod")"
+    [ -z "$untracked" ] || die "new files not in git: git -C $wt add -N them first:
+$untracked"
+    ignored="$(git -C "$wt" ls-files --others --ignored --exclude-standard -- "herdr-app/mods/$mod")"
+
+    work="$(mktemp -d "${TMPDIR:-/tmp}/try-worktree.XXXXXX")"
+    trap 'rm -rf "$work"' EXIT
+    patch="$work/$mod.patch"
+    git -C "$wt" diff --binary --relative="herdr-app/mods/$mod" "$base" -- "herdr-app/mods/$mod" > "$patch"
+    if [ ! -s "$patch" ]; then
+        echo "nothing to try: herdr-app/mods/$mod in $wt is the same as $base (where it meets $pin)"
+        exit 0
+    fi
+
+    # git must not look for a repository above the live mod (a home folder under git would make it skip every file).
+    # Atomic: git apply --check is all or nothing, so a diff that does not fit changes nothing.
+    export GIT_CEILING_DIRECTORIES="$APP/mods"
+    if ! (cd "$live" && git apply --check "$patch") 2>/dev/null; then
+        if (cd "$live" && git apply --check -R "$patch") 2>/dev/null; then
+            die "already in the live mod: the diff's change is there (git apply -R fits); nothing changed"
+        fi
+        ahead="$(git -C "$wt" rev-list "$base..HEAD" --not "$pin" | wc -l | tr -d ' ')"
+        msg="the diff does not apply to $live; nothing changed."
+        [ "$base" = "$pin" ] || msg="$msg The diff starts at $(git -C "$wt" rev-parse --short "$base"), not at the pin."
+        msg="$msg A branch rebased on a newer upstream usually does not fit: merge it into a branch made from the pin and try that."
+        die "$msg ($ahead commit(s) on the branch not in the pin)"
+    fi
+    [ -z "$ignored" ] || echo "note: git-ignored files are not part of the change, left out:
+$ignored" >&2
+
+    mkdir -p "$state"
+    cp -Rp "$live" "$state/backup"
+    if ! (cd "$live" && git apply "$patch"); then
+        restore; die "apply failed; restored $live"
+    fi
+    if tree_sum "$live" | cmp -s - <(tree_sum "$state/backup"); then
+        restore; die "the patch changed no file in $live; restored it"
+    fi
+    tree_sum "$live" > "$state/after.sum"
+
+    echo "tried: $wt (from $(git -C "$wt" rev-parse --short "$base"), the pin is $(git -C "$wt" rev-parse --short "$pin")) on $live"
+    echo "revert: bin/try-worktree --revert $mod"
+    echo "errors, if any, are in $APP/*.error"
+}
+
+if [ "$revert" -eq 1 ]; then revert_try; else apply_try; fi

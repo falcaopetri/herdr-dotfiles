@@ -24,6 +24,15 @@ A change belongs in a `feat/*` branch when ChmaraX could take it as it is: nothi
 - Run one test file per `node --test` call: two Devin test files in one call hang their hosts.
 - macOS `sed -i` needs `-i ''`. Edit source text with a short Python script that asserts each anchor matches once.
 
+## Try a mod change in the live app
+
+`bin/try-worktree <worktree> [mod]` (mod defaults to `chat`) applies the worktree's change to `herdr-app/mods/<mod>` on the live app, so Herdr redraws it in about a second. The change is the worktree's `herdr-app/mods/<mod>` since it met the commit `herdr-chat.pin` names (the merge-base of the two, so a `feat/*` cut from upstream keeps the fork's commits out of it), committed or not. It is applied as a patch: the live mod already carries the anchored patches from `integrations/`, and they stay.
+- Before it applies, the whole live mod is saved in `~/.config/herdr-app/try-worktree/<mod>/backup`. `bin/try-worktree --revert [mod]` copies it back, byte for byte. It refuses if the live mod was edited since the try (`--force` restores anyway: edits made since the try are lost, and so is an `install.sh` run during it).
+- One try per mod at a time: a second apply refuses until the first is reverted.
+- A diff that does not apply changes nothing (`git apply --check` first). It works for a worktree branched from the pin, as `herdr-chat-hd39` is. A `feat/*` rebased on a newer `upstream/main` usually does not fit (its base and its commits differ from the pin): merge it into a scratch branch made from the pin and try that. If the change is already in the live mod, the script says so.
+- New files must be in git (`git -C <worktree> add -N <file>`), or the script refuses.
+- This is for looking, not shipping: a change that stays goes through `bin/fork-check`, the pin move and `./install.sh`. To rehearse on a copy of the app home, set `HERDR_APP_HOME=<copy>`.
+
 ## Moving the pin
 
 1. `git fetch upstream`; rebase each `feat/*` on `upstream/main`; `bin/fork-check` each.
