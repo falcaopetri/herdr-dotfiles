@@ -19,6 +19,13 @@ if not (app / "mods/chat.orig/main.js").is_file():
 # A fresh copy every run, so Shepherdr's updates reach it (mods/chat.orig stays untouched).
 shutil.rmtree(main.parent / "shepherdr", ignore_errors=True)
 shutil.copytree(app / "mods/chat.orig", main.parent / "shepherdr", ignore=shutil.ignore_patterns("mod.json"))
+# Devin (integrations/devin/chat/patch-chat.py) makes its log helper's path mods/chat/devin-chat.py, which exists only while
+# Shepherdr's chat is the mod. Here the helper is beside the copy, so the Tasks panel's Devin chat would find no log (HD-32).
+DEVIN_HELPER_OLD = "$HOME/.config/herdr-app/mods/chat/devin-chat.py"
+DEVIN_HELPER_NEW = "$HOME/.config/herdr-app/mods/chat/shepherdr/devin-chat.py"
+core_log = main.parent / "shepherdr" / "core" / "chat-log.js"
+if core_log.is_file() and DEVIN_HELPER_OLD in core_log.read_text():
+    core_log.write_text(core_log.read_text().replace(DEVIN_HELPER_OLD, DEVIN_HELPER_NEW))
 s = main.read_text()
 if "OrigChat" in s:
     print("chat panel: already patched")
