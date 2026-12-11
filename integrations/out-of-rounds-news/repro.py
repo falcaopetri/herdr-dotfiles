@@ -45,11 +45,9 @@ news.live_agents = lambda key: [{"address": "t1"}]
 news.detail = lambda k: {"address": "t1", "state": "live", "status": {"state": LIVE_STATE[0]}, "status_ms": clock[0] - 600_000,
                          "labels": {"herdr.task": "shop#7"}, "foreground": {"name": "claude"}}
 news.agent_running = lambda k: True
-news.base_now = None
 LIVE_STATE = ["working"]
 # no progress, no agent log, no PR
 agents.agent_log = lambda *a, **k: None
-news.agent_log = lambda *a, **k: None
 news.trust_asked = lambda live: None
 import herdr_task.output as output
 output.waiting_for = lambda s, t: []
@@ -58,7 +56,6 @@ output.subagents = lambda key: []
 
 
 TYPING = [False]
-news.typing = lambda a, k=None, there=None: TYPING[0]
 def tick(label, dt=10_000):
     clock[0] += dt
     rep = {}
@@ -84,7 +81,8 @@ def run(name, typing_for_ticks, coord=True):
     T["review_out"] = None; T["review_rounds_added"] = 1; LIVE_STATE[0] = "working"
     tick("review-more: working again")
     for i in range(2): tick("after", 60_000)
-    print("  RESULT:", "DELIVERED" if sent else "NOT DELIVERED", [t[:90] for _, t in sent])
+    ok = any('event="needs-you"' in t for _, t in sent)
+    print("  RESULT:", "DELIVERED" if ok else "NOT DELIVERED", [t[:90] for _, t in sent])
 
 run("A: Assistant takes it at once", False)
 run("B: Assistant busy with the person's words while it's out of rounds", True)

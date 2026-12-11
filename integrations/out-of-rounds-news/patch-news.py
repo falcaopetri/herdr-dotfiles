@@ -26,8 +26,8 @@ for a in (A, B):
         sys.exit("patch-news.py: anchor %r not found once in %s; nothing changed (update the patch)" % (a[:60], news))
 
 src = src.replace(A, '"stall": stall[0] if ev == "stalled" else None, "text": text, "at": now(),\n'
-                     '                                   ' + MARK + ' and bool(t.get("review_out"))})')
+                     '                                   ' + MARK + ' and v.get("needs") == "reply" and bool(t.get("review_out"))})')
 src = src.replace(B, '        if x.get("rounds"):\n'
-                     '            return True  # out of rounds: kept until sent, whatever the status says now (out-of-rounds stopgap)\n' + B)
+                     '            return c is not None  # out of rounds: kept until sent, whatever the status says now; a removed task\'s goes unsaid\n' + B)
 news.write_text(src)
 print("out-of-rounds-news: a needs-you line for out of review rounds waits until the Assistant gets it")
