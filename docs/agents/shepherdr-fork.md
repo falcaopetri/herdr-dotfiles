@@ -9,7 +9,7 @@ with fewer moving parts: no ChmaraX-style `feat/*` merge into `mine`, because th
 
 | Branch | What | Goes upstream |
 |---|---|---|
-| `mine` | upstream at `3e376f1` (the pin's base) + the commits I want (`Chat: read the newest 50 messages first, not 200`, `76e0458`) | never |
+| `mine` | upstream at `3e376f1` (the pin's base) + the commits I want (`Chat: read the newest 50 messages first, not 200`, `76e0458`, then a comment commit, now `68d9540`) | never |
 | `feat/<topic>` | one change, branched from `upstream/main` (eliasstravik), with its tests | yes, as a PR |
 
 A change goes in a `feat/*` branch when upstream could take it as it is: nothing of the pinned layout in it. The pinned

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Teaches Shepherdr's `chat` mod to follow Devin. Usage: patch-chat.py <app home>
 
+Usage: patch-chat.py <app home> [chat dir under mods/, default chat]: the copy Shepherdr's chat lives in when herdr-chat is
+installed is mods/chat.orig (apply-all.sh runs it there too, after install.sh refreshes it from the pin).
 Idempotent. Each edit is an exact string anchor in the upstream mod; if an anchor is gone (Shepherdr changed that
 code) it stops with an error and changes nothing, so a pin bump never half-patches the mod.
 What it does: `devin` joins the CLIs the chat knows (and pane-chat's Chat | Terminal switch shows for it); FIND maps the Devin process to its session (session_locks);
@@ -11,7 +13,8 @@ import os, shutil, sys
 
 app = sys.argv[1]
 mods = os.path.join(app, "mods")
-mod = os.path.join(mods, "chat")
+chat_dir = sys.argv[2] if len(sys.argv) > 2 else "chat"
+mod = os.path.join(mods, chat_dir)
 here = os.path.dirname(os.path.abspath(__file__))
 MARK = "devin-chat"
 
@@ -62,6 +65,9 @@ EDITS = [
     ("chat/cards.js", 'import { InputState } from "gpui-base";\n', 'import { InputState } from "gpui-base";\nimport { holdKeys } from "./keyholder.js";\n'),
     ("chat/cards.js", 'q.boxes[i].on("change", (_e, cx) => cx.notify()); }', 'q.boxes[i].on("change", (_e, cx) => cx.notify()); q.boxes[i].on("focus", () => holdKeys("card")); }'),
 ]
+
+# The chat mod's edits are for the copy named on the command line (chat, or chat.orig).
+EDITS = [(rel.replace("chat/", chat_dir + "/", 1) if rel.startswith("chat/") else rel, old, new) for rel, old, new in EDITS]
 
 texts, todo = {}, []
 for rel, old, new in EDITS:
