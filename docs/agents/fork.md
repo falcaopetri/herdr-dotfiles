@@ -8,6 +8,7 @@ herdr-chat is mine to change as a **fork** (`falcaopetri/herdr-chat`), not throu
 |---|---|---|
 | `feat/<topic>` | one change, branched from `upstream/main` (ChmaraX), with its tests | yes, as a PR |
 | `mine` | `upstream/main` + the merge of every `feat/*` + commits only I want (`mine: ...`) | never |
+| `task/<topic>` | a worker's change on top of `mine`, pushed to the fork so its CI runs the suite; the Assistant merges it into `mine` when accepted | never |
 
 A change belongs in a `feat/*` branch when ChmaraX could take it as it is: nothing of mine in it (no `file-editor`, no Shepherdr). Otherwise it is a `mine: ...` commit on `mine`. Open PRs: see the rows marked `fork` in `docs/ux.md`.
 
@@ -15,6 +16,7 @@ A change belongs in a `feat/*` branch when ChmaraX could take it as it is: nothi
 
 `~/src/herdr-chat-work`: a clone of the fork (remotes `origin` = fork, `upstream` = ChmaraX). Recreate it with `git clone https://github.com/falcaopetri/herdr-chat ~/src/herdr-chat-work && git -C ~/src/herdr-chat-work remote add upstream https://github.com/ChmaraX/herdr-chat && npm ci --prefix ~/src/herdr-chat-work`.
 - One worktree per topic: `git worktree add ../herdr-chat-<topic> -b feat/<topic> upstream/main`, and `ln -s ~/src/herdr-chat-work/node_modules node_modules` in it.
+- A worker's change: the same, with `-b task/<topic> mine`. Its `ci.yml` must trigger on `task/**` pushes, which is the fork commit that adds it to `mine`: until the Assistant merges that, a branch cut from `mine` gets no CI run (fork-check says so).
 - `~/src/herdr-chat` is `install.sh`'s clone, fetched at the pin. Leave it as it is.
 
 ## Verify before every push
@@ -26,7 +28,9 @@ It runs, in order:
 - the test files the change touches (`tests/host/*.test.ts` committed since `FORK_CHECK_BASE`, default `origin/mine`, or staged or unstaged), one `node --test` per file (seconds);
 - the full host suite (64 files, many with real waits of 5 to 40 s), which runs in GitHub CI, not on this Mac: on a `task/*` branch, fork-check pushes the branch to the fork (`falcaopetri/herdr-chat`; a plain push, never `--force`, refused if the fork has other commits on that branch), waits for the CI run of that commit (`.github/workflows/ci.yml`, which runs on `task/**` pushes), prints its URL and, on a failure, the tail of the failed jobs' log. Commit first: CI tests the commit, and fork-check refuses a dirty worktree.
 
-Reviewers read that CI result; they do not rerun the suite. Branches that are not `task/*` (`feat/*`, `mine`) and `bin/fork-check --local-suite` run the full suite here instead, with `npm test` under the lock (`/tmp/herdr-fork-test.lock`), so two workers never run it at the same time: use it when GitHub is down. Do not run `npm test` by hand.
+Its env: `FORK_CHECK_REPO` (`falcaopetri/herdr-chat`) names the fork for the push and the CI lookup. A flaky CI failure is retried with an empty commit (`git commit --allow-empty`) and `bin/fork-check` again: a pushed commit does not run twice. Reviewers read that CI result; they do not rerun the suite. Branches that are not `task/*` (`feat/*`, `mine`) and `bin/fork-check --local-suite` run the full suite here instead, with `npm test` under the lock (`/tmp/herdr-fork-test.lock`), so two workers never run it at the same time: use it when GitHub is down. Do not run `npm test` by hand.
+
+While you work, run only the test files you touched, one `node --test tests/host/<file>.test.ts` per call (seconds): two Devin test files in one call hang their hosts. macOS `sed -i` needs `-i ''`; edit source text with a short Python script that asserts each anchor matches once.
 
 Workers may push `task/*` branches to the fork, and nothing else: never `mine` or `main`, never a force push. Only the Assistant merges a task branch into `mine`.
 

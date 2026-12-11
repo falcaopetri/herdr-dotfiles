@@ -10,7 +10,8 @@
 # Usage: bin/fork-check [worktree] [--quick] [--local-suite]
 #   --quick        typecheck and herdr-app checks only: no touched tests, no suite, no CI
 #   --local-suite  the full host suite here (minutes; under the lock), not CI
-# Env: FORK_CHECK_BASE (origin/mine: where the touched files are counted from), FORK_CHECK_REPO (falcaopetri/herdr-chat).
+# Env: FORK_CHECK_BASE (origin/mine: where the touched files are counted from), FORK_CHECK_REPO (falcaopetri/herdr-chat:
+# the fork the branch is pushed to, and whose CI run is watched).
 # Timeouts in seconds, overridable: FORK_CHECK_T_TYPECHECK (120), FORK_CHECK_T_CHECKER (60 per attempt), FORK_CHECK_T_TEST (600),
 # FORK_CHECK_T_CI (1800: the wait for the CI run).
 set -euo pipefail
@@ -175,32 +176,41 @@ touched_tests() {
   } | { grep -E '^tests/host/.*\.test\.ts$' || true; } | sort -u
 }
 
+# gh_timed <out-file> <gh args...>: gh with a 60s limit; stdout and stderr go to the file; a failure ends the check.
+gh_timed() {
+  local out="$1" ret=0
+  shift
+  run_timed 60 "$out" gh "$@" || ret=$?
+  if [[ $ret -ne 0 ]]; then
+    tail -n 10 "$out" >&2
+    fail "gh $1 $2 failed (exit $ret)"
+  fi
+}
+
 # ci_suite <branch>: the full suite is the fork's CI run of this commit. Plain push of the branch (refused, never forced,
 # if the fork has other commits on it), then the run for this commit, watched to its end.
 ci_suite() {
   local branch="$1" sha run_id url ret waited=0 wlog
-  if [[ -n "$(git status --porcelain)" ]]; then
-    fail "uncommitted changes: CI tests the commit, not the working tree; commit them, or --local-suite"
-  fi
-  sha="$(git rev-parse HEAD)"
+  sha="$(git rev-parse HEAD)" || fail "no commit in $dir"
   step "push $branch to the fork"
-  if ! git push origin "HEAD:refs/heads/$branch" >"$logdir/push.log" 2>&1; then
+  if ! git push "https://github.com/$FORK_REPO" "HEAD:refs/heads/$branch" >"$logdir/push.log" 2>&1; then
     tail -n 30 "$logdir/push.log" >&2
     fail "push of $branch to the fork refused (no force: the fork has other commits on it, or it is not a fast-forward)"
   fi
   tail -n 3 "$logdir/push.log"
   step "wait for the CI run of $(git rev-parse --short HEAD)"
   while :; do
-    run_id="$(gh run list --repo "$FORK_REPO" --branch "$branch" --event push --limit 20 --json databaseId,headSha \
-      --jq ".[] | select(.headSha == \"$sha\") | .databaseId" 2>"$logdir/gh.log" | head -n 1 || true)"
-    [[ -n $run_id ]] && break
+    gh_timed "$logdir/runs.txt" run list --repo "$FORK_REPO" --branch "$branch" --event push --limit 20 --json databaseId,headSha \
+      --jq ".[] | select(.headSha == \"$sha\") | .databaseId"
+    run_id="$(tail -n 1 "$logdir/runs.txt")"
+    [[ $run_id =~ ^[0-9]+$ ]] && break
     if (( waited >= 120 )); then
-      tail -n 10 "$logdir/gh.log" >&2
-      fail "no CI run for $sha on $branch in 120s (is Actions on for $FORK_REPO?)"
+      fail "no CI run for $sha on $branch in 120s: does this commit's .github/workflows/ci.yml trigger on task/**? (a branch cut from mine needs the trigger merged into mine first)"
     fi
     sleep 5; waited=$((waited + 5))
   done
-  url="$(gh run view "$run_id" --repo "$FORK_REPO" --json url --jq .url)"
+  gh_timed "$logdir/url.txt" run view "$run_id" --repo "$FORK_REPO" --json url --jq .url
+  url="$(tail -n 1 "$logdir/url.txt")"
   echo "CI run: $url"
   wlog="$logdir/ci-watch.log"
   ret=0
@@ -210,7 +220,7 @@ ci_suite() {
     fail "timeout waiting for CI run $url (after ${T_CI}s)"
   fi
   if [[ $ret -ne 0 ]]; then
-    gh run view "$run_id" --repo "$FORK_REPO" --log-failed >"$logdir/ci-failed.log" 2>&1 || true
+    run_timed 120 "$logdir/ci-failed.log" gh run view "$run_id" --repo "$FORK_REPO" --log-failed || true
     echo "failed job log (tail): $logdir/ci-failed.log" >&2
     tail -n 80 "$logdir/ci-failed.log" >&2
     fail "CI run failed: $url"
@@ -227,6 +237,12 @@ elif [[ $local_suite = 1 || $branch != task/* ]]; then
   [[ $local_suite = 1 ]] || echo "fork-check: '$branch' is not a task/* branch, so the full suite runs here (CI runs task/* branches)"
   full_suite_here
 else
+  if [[ $branch = task/* && -n "$(git status --porcelain)" ]]; then
+    fail "uncommitted changes: CI tests the commit, not the working tree; commit them, or --local-suite"
+  fi
+  if [[ $local_suite = 0 ]] && ! git rev-parse --verify -q "${FORK_CHECK_BASE:-origin/mine}^{commit}" >/dev/null; then
+    fail "FORK_CHECK_BASE ${FORK_CHECK_BASE:-origin/mine} is not a commit here (fetch the fork, or set FORK_CHECK_BASE)"
+  fi
   step "touched test files"
   tests="$(touched_tests)"
   if [[ -z $tests ]]; then
