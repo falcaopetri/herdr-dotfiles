@@ -33,7 +33,7 @@ tests=("$HERE"/integrations/*/*.test.js "$HERE"/mods/*/*.test.js)
 [[ -f "${tests[0]}" ]] && { node --test "${tests[@]}" >/dev/null 2>&1 || { node --test "${tests[@]}" 2>&1 | tail -30; bad "node --test"; }; }
 
 step "ticket map (.scratch)"
-[[ -d "$HERE/.scratch" ]] && { python3 -B "$HERE/bin/tickets-map" --check || bad "map.md out of date: run bin/tickets-map"; }
+[[ -d "$HERE/.scratch/herdr-backlog" ]] && { python3 -B "$HERE/bin/tickets-map" --check || bad "map.md out of date: run bin/tickets-map"; }
 
 step "docs name every mod, integration and pin"
 for d in "$HERE"/mods/*/ "$HERE"/integrations/*/; do
