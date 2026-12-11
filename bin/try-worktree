@@ -47,16 +47,21 @@ state="$APP/try-worktree/$mod"
 # Digest of every file under a folder, by path, so a changed folder shows.
 tree_sum() { (cd "$1" && find . -type f -exec shasum {} + | LC_ALL=C sort); }
 
+# restore: puts the saved copy back over the live mod and drops the state (the one place that does it).
+restore() {
+    rm -rf "$live"
+    cp -Rp "$state/backup" "$live"
+    rm -rf "$state"
+    rmdir "$APP/try-worktree" 2>/dev/null || true
+}
+
 revert_try() {
     [ -d "$state/backup" ] || die "nothing to revert for $mod: no $state/backup"
     [ -d "$live" ] || die "no live mod at $live"
     if [ "$force" -eq 0 ] && ! tree_sum "$live" | cmp -s - "$state/after.sum"; then
         die "$live was edited since the try; --force restores the saved copy anyway (your edits are lost)"
     fi
-    rm -rf "$live"
-    cp -Rp "$state/backup" "$live"
-    rm -rf "$state"
-    rmdir "$APP/try-worktree" 2>/dev/null || true
+    restore
     echo "reverted: $live is the copy saved before the try"
 }
 
@@ -75,8 +80,6 @@ apply_try() {
     [ -z "$untracked" ] || die "new files not in git: git -C $wt add -N them first:
 $untracked"
     ignored="$(git -C "$wt" ls-files --others --ignored --exclude-standard -- "herdr-app/mods/$mod")"
-    [ -z "$ignored" ] || echo "note: git-ignored files are not part of the change, left out:
-$ignored" >&2
 
     work="$(mktemp -d "${TMPDIR:-/tmp}/try-worktree.XXXXXX")"
     trap 'rm -rf "$work"' EXIT
@@ -90,14 +93,26 @@ $ignored" >&2
     # git must not look for a repository above the live mod (a home folder under git would make it skip every file).
     # Atomic: git apply --check is all or nothing, so a diff that does not fit changes nothing.
     export GIT_CEILING_DIRECTORIES="$APP/mods"
-    (cd "$live" && git apply --check "$patch") || die "the diff does not apply to $live; nothing changed"
+    if ! (cd "$live" && git apply --check "$patch") 2>/dev/null; then
+        if (cd "$live" && git apply --check -R "$patch") 2>/dev/null; then
+            die "already in the live mod: the diff's change is there (git apply -R fits); nothing changed"
+        fi
+        ahead="$(git -C "$wt" rev-list "$base..HEAD" --not "$pin" | wc -l | tr -d ' ')"
+        msg="the diff does not apply to $live; nothing changed."
+        [ "$base" = "$pin" ] || msg="$msg The diff starts at $(git -C "$wt" rev-parse --short "$base"), not at the pin."
+        msg="$msg A branch rebased on a newer upstream usually does not fit: merge it into a branch made from the pin and try that."
+        die "$msg ($ahead commit(s) on the branch not in the pin)"
+    fi
+    [ -z "$ignored" ] || echo "note: git-ignored files are not part of the change, left out:
+$ignored" >&2
 
     mkdir -p "$state"
     cp -Rp "$live" "$state/backup"
-    (cd "$live" && git apply "$patch") || { rm -rf "$live"; cp -Rp "$state/backup" "$live"; rm -rf "$state"; rmdir "$APP/try-worktree" 2>/dev/null || true; die "apply failed; restored $live"; }
+    if ! (cd "$live" && git apply "$patch"); then
+        restore; die "apply failed; restored $live"
+    fi
     if tree_sum "$live" | cmp -s - <(tree_sum "$state/backup"); then
-        rm -rf "$live"; cp -Rp "$state/backup" "$live"; rm -rf "$state"; rmdir "$APP/try-worktree" 2>/dev/null || true
-        die "the patch changed no file in $live; restored it"
+        restore; die "the patch changed no file in $live; restored it"
     fi
     tree_sum "$live" > "$state/after.sum"
 
