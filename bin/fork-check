@@ -132,7 +132,23 @@ for m in herdr-app/mods/chat/ herdr-app/mods/new-chat/; do
   run_checker "$m"
 done
 
+# One full suite at a time on this Mac: two at once (two workers) push the load past 20 and the timing tests fail.
+# The lock is a folder; a lock whose pid is gone is taken over.
+LOCK=/tmp/herdr-fork-test.lock
+take_test_lock() {
+  local waited=0 pid
+  until mkdir "$LOCK" 2>/dev/null; do
+    pid="$(cat "$LOCK/pid" 2>/dev/null || true)"
+    if [[ -n $pid ]] && ! kill -0 "$pid" 2>/dev/null; then rm -f "$LOCK/pid"; rmdir "$LOCK" 2>/dev/null || true; continue; fi
+    (( waited % 60 == 0 )) && echo "fork-check: another npm test runs (pid ${pid:-?}); waiting for it" >&2
+    sleep 5; waited=$((waited + 5))
+  done
+  echo $$ > "$LOCK/pid"
+  trap 'rm -f /tmp/herdr-fork-test.lock/pid; rmdir /tmp/herdr-fork-test.lock 2>/dev/null || true' EXIT
+}
+
 if [[ $quick = 0 ]]; then
+  take_test_lock
   step "npm test"
   log="$logdir/npm-test.log"
   run_step "npm test" "$T_TEST" "$log" npm test
