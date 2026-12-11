@@ -6,8 +6,8 @@
 // search.js (tested by search.test.js).
 
 import { View, div } from "gpui-kit";
-import { h_flex, v_flex, InputState, Input, VirtualListScrollHandle, v_virtual_list } from "gpui-base";
-import { exec, focused, spaces, run, theme, props, closeOverlay } from "herdr";
+import { h_flex, v_flex, InputState, Input, VirtualListScrollHandle, v_virtual_list, Scrollbar } from "gpui-base";
+import { exec, focused, spaces, run, theme, props, closeOverlay, home } from "herdr";
 import { LIST_SCRIPT, parseListing, findFiles, relativeTime } from "./search.js";
 
 const SHOWN = 100; // rows drawn; the status line says how many match
@@ -17,19 +17,26 @@ export default class Omnisearch extends View {
   init(_props, cx) {
     // The session's folder as the popup opens: the focused terminal's, else the shown space's.
     this.folder = focused()?.cwd ?? spaces().find((s) => s.active)?.folder ?? null;
+    // Why nothing is listed, if so: a remote space (not supported yet), home or the root (too many files).
+    const active = spaces().find((s) => s.active);
+    this.blocked = !this.folder ? "No folder for this session."
+      : active?.machine ? "Remote folders are not listed yet."
+      : this.folder === home() || this.folder === "/" ? "Open a session in a project folder: home and the root are too big to list."
+      : null;
     this.files = null; // null while the folder is read
+    this.filtered = null; // the matches for the query, kept until it changes
     this.error = null;
     this.sel = 0;
     this.rows = [];
     this.scroll = VirtualListScrollHandle.new();
     this.input = InputState.new({ placeholder: "Find a file by name" });
-    this.input.on("change", (_e, cx) => { this.sel = 0; cx.notify(); });
+    this.input.on("change", (_e, cx) => { this.sel = 0; this.filtered = null; cx.notify(); });
     this.input.on("submit", (_e, cx) => this.open(this.rows[this.sel], cx));
     this.input.focus();
     cx.timer.after(0, () => this.input.focus());
     cx.timer.after(600, () => this.input.focus());
-    if (this.folder) cx.spawn(async (cx) => this.read(cx));
-    else this.files = [];
+    if (this.blocked) this.files = [];
+    else cx.spawn(async (cx) => this.read(cx));
   }
 
   close() { this.input.release(); this.scroll.release(); }
@@ -67,7 +74,8 @@ export default class Omnisearch extends View {
   draw() {
     const t = theme();
     const q = this.input.value().trim();
-    const all = this.files ? findFiles(this.files, q) : [];
+    if (!this.filtered && this.files) this.filtered = findFiles(this.files, q);
+    const all = this.filtered ?? [];
     this.rows = all.slice(0, SHOWN).map((r) => ({ ...r, dir: r.path.includes("/") ? r.path.slice(0, r.path.lastIndexOf("/")) : "" }));
     if (this.sel >= this.rows.length) this.sel = Math.max(0, this.rows.length - 1);
     const move = (d, cx) => {
@@ -77,11 +85,11 @@ export default class Omnisearch extends View {
       cx.notify();
     };
     let body;
-    if (!this.folder) body = "No folder for this session.";
+    if (this.blocked) body = this.blocked;
     else if (this.error) body = `Could not read ${this.folder}: ${this.error}`;
     else if (this.files === null) body = "Reading file names…";
     else if (!this.rows.length) body = q ? "No file name matches." : "No files in this folder.";
-    const status = !this.folder || this.error || this.files === null || !this.rows.length ? null
+    const status = this.blocked || this.error || this.files === null || !this.rows.length ? null
       : all.length > SHOWN ? `${SHOWN} of ${all.length} files, newest first` : `${all.length} file${all.length === 1 ? "" : "s"}, newest first`;
     return v_flex().id("omnisearch").w_full().bg(t.popover).text_size(13)
       .on_key_down((e, cx) => {
@@ -93,14 +101,15 @@ export default class Omnisearch extends View {
       })
       .child(h_flex().h(48).flex_none().px(16).gap(10).items_center().border_b(1).border_color(t.border)
         .child(Input.new(this.input).flex_1().h_full().text_size(14).text_color(t.foreground)))
-      .child(h_flex().h(22).flex_none().px(16).items_center().text_size(11).text_color(t.dim).child(this.folder ? status ?? "" : ""))
+      .child(h_flex().h(22).flex_none().px(16).items_center().text_size(11).text_color(t.dim).child(status ?? ""))
       .child(body
         ? div().h(120).px(16).pt(12).text_color(t.dim).child(body)
         : div().relative().h(Math.min(360, this.rows.length * ROW) + 8).py(4)
-        .child(v_virtual_list("omnisearch-list", this.rows.length, this.rows.map(() => ROW),
+        .child(v_virtual_list("omnisearch-list", this.rows.length, ROW,
           (i) => this.rows[i].path, (range) => this.rows.slice(range.start, range.end).map((r, k) => this.row(r, range.start + k === this.sel, t)))
           .track_scroll(this.scroll).size_full()
-          .on_item_click((key, cx) => this.open(this.rows.find((r) => r.path === key), cx))));
+          .on_item_click((key, cx) => this.open(this.rows.find((r) => r.path === key), cx)))
+        .child(Scrollbar.vertical("omnisearch-list").absolute().inset_0()));
   }
 
   render() {

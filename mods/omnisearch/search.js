@@ -3,12 +3,13 @@
 
 // Run in the folder (exec with cwd). Every regular file below it, as "<mtime epoch> <path>" lines
 // (paths start with "./"), newest first, at most 20000. Hidden folders and node_modules are skipped.
-// Hidden files stay. BSD stat (macOS) and GNU stat (Linux) take different options, so the script picks one.
+// Hidden files stay; a Library folder is skipped too (macOS's, in a home folder). Names with a newline
+// come out as two lines and are dropped by parseListing (a limit). BSD stat (macOS) and GNU stat (Linux) take different options, so the script picks one.
 export const LIST_SCRIPT = [
   'if stat -c %Y . >/dev/null 2>&1; then',
-  '  find . \\( -type d \\( -name ".?*" -o -name node_modules \\) \\) -prune -o -type f -exec stat -c "%Y %n" {} + 2>/dev/null',
+  '  find . \\( -type d \\( -name ".?*" -o -name node_modules -o -name Library \\) \\) -prune -o -type f -exec stat -c "%Y %n" {} + 2>/dev/null',
   'else',
-  '  find . \\( -type d \\( -name ".?*" -o -name node_modules \\) \\) -prune -o -type f -exec stat -f "%m %N" {} + 2>/dev/null',
+  '  find . \\( -type d \\( -name ".?*" -o -name node_modules -o -name Library \\) \\) -prune -o -type f -exec stat -f "%m %N" {} + 2>/dev/null',
   'fi | sort -rn | head -n 20000; true',
 ].join("\n");
 
