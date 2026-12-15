@@ -2,7 +2,7 @@
   "hooks": {
     "SessionStart":      [{ "hooks": [{ "type": "command", "command": "__SCRIPT__ idle" }] }],
     "UserPromptSubmit":  [{ "hooks": [{ "type": "command", "command": "__SCRIPT__ working" }] }],
-    "PreToolUse":        [{ "hooks": [{ "type": "command", "command": "__SCRIPT__ working" }] }],
+    "PreToolUse":        [{ "hooks": [{ "type": "command", "command": "__PRETOOL__" }] }],
     "PostToolUse":       [{ "hooks": [{ "type": "command", "command": "__SCRIPT__ working" }] }],
     "PermissionRequest": [{ "hooks": [{ "type": "command", "command": "__SCRIPT__ blocked" }] },
                          { "hooks": [{ "type": "command", "command": "__ASK__", "timeout": 1800 }] }],

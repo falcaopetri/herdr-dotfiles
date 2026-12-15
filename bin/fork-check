@@ -7,11 +7,13 @@
 # Fails loud on the first step that does not pass, and ends with one line either way. Never filter its output.
 # Every step has a timeout: a step that runs past it ends the check with the last lines of that step's log and, as the
 # last line, `FORK-CHECK FAILED: timeout in <step>`. A herdr-app checker that does not connect is retried once.
+# While a step runs, a heartbeat line (`<step> still running (Ns)`) goes to stderr every ~30s (FORK_CHECK_BEAT), so a
+# long wait says where it is instead of sitting silent.
 # Usage: bin/fork-check [worktree] [--quick] [--local-suite]
 #   --quick        typecheck and herdr-app checks only: no touched tests, no suite, no CI
 #   --local-suite  the full host suite here (minutes; under the lock), not CI
 # Env: FORK_CHECK_BASE (origin/mine: where the touched files are counted from), FORK_CHECK_REPO (falcaopetri/herdr-chat:
-# the fork the branch is pushed to, and whose CI run is watched).
+# the fork the branch is pushed to, and whose CI run is watched), FORK_CHECK_BEAT (heartbeat seconds, default 30).
 # Timeouts in seconds, overridable: FORK_CHECK_T_TYPECHECK (120), FORK_CHECK_T_CHECKER (60 per attempt), FORK_CHECK_T_TEST (600),
 # FORK_CHECK_T_CI (1800: the wait for the CI run).
 set -euo pipefail
@@ -36,18 +38,21 @@ step() { echo "== $1"; }
 # fail <line>: the FORK-CHECK FAILED line goes last, after whatever was printed before it.
 fail() { echo "(logs: $logdir)" >&2; echo "FORK-CHECK FAILED: $1" >&2; exit 1; }
 
-# run_timed <seconds> <logfile> <cmd...>: runs cmd with stdout and stderr into logfile, in its own process group.
+# run_timed <seconds> <logfile> <label> <cmd...>: runs cmd with stdout and stderr into logfile, in its own process group.
 # At the deadline the whole group gets SIGTERM, then SIGKILL, and the exit status is 124 (as timeout(1) does). If this
 # script itself is interrupted (Ctrl-C, SIGTERM, SIGHUP), the group is killed before the script exits.
-# A command killed by a signal exits 128+signal, as a shell reports it.
+# A command killed by a signal exits 128+signal, as a shell reports it. Every ~30s (FORK_CHECK_BEAT) a
+# "fork-check: <label> still running (Ns)" line goes to stderr, so a long step says where it is.
 run_timed() {
-    local secs="$1" log="$2"
-    shift 2
+    local secs="$1" log="$2" label="$3"
+    shift 3
     python3 -c '
 import subprocess, sys, time, os, signal
 secs = int(sys.argv[1])
 log = sys.argv[2]
-cmd = sys.argv[3:]
+label = sys.argv[3]
+cmd = sys.argv[4:]
+beat = int(os.environ.get("FORK_CHECK_BEAT", "30"))
 p = None
 def interrupted(signum, frame):
     if p is not None:
@@ -71,7 +76,9 @@ with open(log, "wb") as f:
     # Poll rather than wait: if the calling shell is killed outright (SIGTERM does that to bash at once), this
     # process is re-parented, and then the command group is killed too.
     ppid = os.getppid()
-    deadline = time.time() + secs
+    start = time.time()
+    deadline = start + secs
+    last_beat = start
     while True:
         ret = p.poll()
         if ret is not None:
@@ -80,12 +87,16 @@ with open(log, "wb") as f:
             kill_group(signal.SIGKILL)
             p.wait()
             sys.exit(143)
-        if time.time() >= deadline:
+        now = time.time()
+        if now >= deadline:
             kill_group(signal.SIGTERM)
             p.wait()
             sys.exit(124)
+        if now - last_beat >= beat:
+            last_beat = now
+            print("fork-check: %s still running (%ds)" % (label, int(now - start)), file=sys.stderr, flush=True)
         time.sleep(0.2)
-' "$secs" "$log" "$@"
+' "$secs" "$log" "$label" "$@"
 }
 
 # run_step <name> <seconds> <logfile> <cmd...>: a non-zero exit or a timeout ends the check, with the log's last lines.
@@ -93,7 +104,7 @@ run_step() {
     local name="$1" secs="$2" log="$3"
     shift 3
     local ret=0
-    run_timed "$secs" "$log" "$@" || ret=$?
+    run_timed "$secs" "$log" "$name" "$@" || ret=$?
     if [[ $ret -eq 124 ]]; then
         echo "last lines of $log:" >&2
         tail -n 30 "$log" >&2
@@ -112,7 +123,7 @@ run_checker() {
     for attempt in 1 2; do
         log="$logdir/checker-$(basename "$m")-$attempt.log"
         ret=0
-        run_timed "$T_CHECKER" "$log" herdr-app check "$m" || ret=$?
+        run_timed "$T_CHECKER" "$log" "herdr-app check $m" herdr-app check "$m" || ret=$?
         if [[ $ret -eq 0 ]] && grep -q "^check passed" "$log"; then
             return 0
         fi
@@ -190,7 +201,7 @@ touched_tests() {
 gh_timed() {
   local out="$1" ret=0
   shift
-  run_timed 60 "$out" gh "$@" || ret=$?
+  run_timed 60 "$out" "gh $*" gh "$@" || ret=$?
   if [[ $ret -ne 0 ]]; then
     tail -n 10 "$out" >&2
     fail "gh $1 $2 failed (exit $ret)"
@@ -204,7 +215,7 @@ ci_suite() {
   sha="$(git rev-parse HEAD)" || fail "no commit in $dir"
   step "push $branch to the fork"
   local pret=0
-  GIT_TERMINAL_PROMPT=0 run_timed 120 "$logdir/push.log" git push "https://github.com/$FORK_REPO" "HEAD:refs/heads/$branch" || pret=$?
+  GIT_TERMINAL_PROMPT=0 run_timed 120 "$logdir/push.log" "push $branch to the fork" git push "https://github.com/$FORK_REPO" "HEAD:refs/heads/$branch" || pret=$?
   if [[ $pret -ne 0 ]]; then
     tail -n 30 "$logdir/push.log" >&2
     if [[ $pret -eq 124 ]]; then fail "timeout in push to the fork (after 120s)"; fi
@@ -220,6 +231,7 @@ ci_suite() {
     if (( waited >= 120 )); then
       fail "no CI run for $sha on $branch in 120s: does this commit's .github/workflows/ci.yml trigger on task/**? (a branch cut from mine needs the trigger merged into mine first)"
     fi
+    (( waited % 60 == 0 )) && echo "fork-check: no CI run for $sha on $branch yet; still looking" >&2
     sleep 5; waited=$((waited + 5))
   done
   gh_timed "$logdir/url.txt" run view "$run_id" --repo "$FORK_REPO" --json url --jq .url
@@ -227,13 +239,13 @@ ci_suite() {
   echo "CI run: $url"
   wlog="$logdir/ci-watch.log"
   ret=0
-  run_timed "$T_CI" "$wlog" gh run watch "$run_id" --repo "$FORK_REPO" --exit-status --interval 20 || ret=$?
+  run_timed "$T_CI" "$wlog" "CI run $url" gh run watch "$run_id" --repo "$FORK_REPO" --exit-status --interval 20 || ret=$?
   if [[ $ret -eq 124 ]]; then
     tail -n 30 "$wlog" >&2
     fail "timeout waiting for CI run $url (after ${T_CI}s)"
   fi
   if [[ $ret -ne 0 ]]; then
-    run_timed 120 "$logdir/ci-failed.log" gh run view "$run_id" --repo "$FORK_REPO" --log-failed || true
+    run_timed 120 "$logdir/ci-failed.log" "gh run view $run_id (failed jobs)" gh run view "$run_id" --repo "$FORK_REPO" --log-failed || true
     echo "failed job log (tail): $logdir/ci-failed.log" >&2
     tail -n 80 "$logdir/ci-failed.log" >&2
     fail "CI run failed: $url"
