@@ -2,6 +2,9 @@
 # Report Devin's state to Herdr via OSC 7501. Usage: herdr-status.sh <idle|working|done|blocked>
 # Also sets the terminal title to the session's title (Devin's sessions.db, newest in this folder), which the tab bar
 # shows as the tab name (integrations/auto-tabs). Devin itself only sets "devin: <folder>".
+# Any report other than blocked ends a permission wait (the tool ran, the turn ended, Devin exited):
+# drop the watcher's nonce so herdr-watch.sh exits instead of overwriting done/idle with working (HD-31).
+[ "$1" != blocked ] && rm -f "${DEVIN_CONFIG_HOME:-$HOME/.config/devin}/.herdr-watch${HC_TERMINAL_ID:+-$HC_TERMINAL_ID}" 2>/dev/null
 cat >/dev/null 2>&1 &
 t=/dev/tty
 ( : >"$t" ) 2>/dev/null || t="/dev/$(ps -o tty= -p "$PPID" | tr -d ' ')"
