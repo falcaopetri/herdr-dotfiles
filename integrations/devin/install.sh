@@ -8,6 +8,7 @@ mkdir -p "$DEVIN"
 cp "$here/herdr-status.sh" "$DEVIN/herdr-status.sh"; chmod +x "$DEVIN/herdr-status.sh"
 cp "$here/herdr-pretool.sh" "$DEVIN/herdr-pretool.sh"; chmod +x "$DEVIN/herdr-pretool.sh"
 cp "$here/herdr-ask.sh" "$DEVIN/herdr-ask.sh"; chmod +x "$DEVIN/herdr-ask.sh"
+cp "$here/herdr-watch.sh" "$DEVIN/herdr-watch.sh"; chmod +x "$DEVIN/herdr-watch.sh"
 t=$DEVIN/config.json
 [ -f "$t" ] || echo '{}' > "$t"
 cp "$t" "$t.bak"
