@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """agent-sidebar's launcher (cmd+n, the + of the sidebar): "Assistant" is the last program in its list, after the shell and
 the installed agents (so their ⌥N numbers do not move). Picking it, or ⌥N for it, shows the Assistant of the space the
-launcher is for (the space its + opened from, else the focused one): its tab is selected, and when there is none the
+launcher is for, the one its "Tab in" names (the space its + opened from, else the space of the selected folder, else the
+focused one): its tab is selected, and when there is none the
 launcher asks Shepherdr's tab bar to open one (shared "coordinator.openreq", the request its `+` menu's Assistant row sends;
 tabs-tasks' watchNewSpaces opens it, if the space has none yet and the request is under 10 s old). The Assistant row is
 hidden on another machine and where no space is known. It is not offered when tabs-tasks is absent (install.sh applies this
@@ -44,11 +45,11 @@ const ASSISTANT = { key: "assistant", name: "Assistant", icon: "mods/agent-sideb
 function offered(view) {
   return assistantSpace(view) ? [...view.choices, ASSISTANT] : view.choices;
 }
-// The space the Assistant is for: the one the + opened from, else the focused one (or the shown one). Null on another machine,
-// where no space is known, or on a remote space.
+// The space the Assistant is for, the one "Tab in" names: the one the + opened from, else the selected folder's, else the
+// focused one (or the shown one). Null on another machine, where no space is known, or on a remote space.
 function assistantSpace(view) {
   if (view.machine != null) return null;
-  const space = spaces().find(s => s.id === (view.space ?? focused()?.space)) ?? spaces().find(s => s.active) ?? null;
+  const space = current(view).tabSpace;
   return space && !space.machine ? space : null;
 }
 // The space's Assistant tab: one with an Assistant chat (its slot in shared "coordinator.slots", as Shepherdr keeps it) or
