@@ -17,7 +17,8 @@ version: a worker that asks a real question shows the question on its card; no a
   Re-applied by install.sh; a moved anchor stops it with nothing changed.
 
 Limit: only an AskUserQuestion ask carries the whole question. For a `waiting` or `blocked` item the why
-is cut to 40 characters before the panel gets it (herdr-task's `fit()`), so a longer question typed
+is the agent's status line when it set one (the dispatch brief asks for that, so often no `?`), else its
+question, and either way it is cut to 40 characters before the panel gets it (herdr-task's `fit()`), so a longer question typed
 in plain text loses its `?` and stays the cut one-line row, and a short one cards with no more text
 than its row. That includes Devin workers, whose asks have no Shepherdr hook. Showing those in full
 needs herdr-task to report the uncut question (a fork change, not made here).

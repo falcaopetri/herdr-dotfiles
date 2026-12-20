@@ -24,6 +24,8 @@ test("a worker whose why is a question cards; anything else stays a row", () => 
   assert.equal(cardText({ kind: "waiting", why: "Which folder should the report go in?" }, null, "Which folder should the report go in?"),
     "Which folder should the report go in?");
   assert.equal(cardText({ kind: "blocked", why: "Run: npm test" }, null, "Run: npm test"), null);
+  assert.equal(cardText({ kind: "blocked" }, null, "Run: echo $?"), null);
+  assert.equal(cardText({ kind: "blocked" }, null, "Use postgres or sqlite?"), "Use postgres or sqlite?");
   assert.equal(cardText({ kind: "waiting" }, null, "Waits for your reply"), null);
   assert.equal(cardText({ kind: "waiting" }, null, "Needs a go to screenshot the menu"), null);
   assert.equal(cardText({ kind: "waiting" }, null, null), null);
