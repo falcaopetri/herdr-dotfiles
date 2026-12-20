@@ -139,6 +139,7 @@ commit and re-run `./install.sh`.
 | `integrations/<name>/` | patches and hooks; the chat ones carry `apply.sh` + `README.md` and need no edit to `install.sh` |
 | `integrations/devin/` | hooks reporting Devin's status to Herdr (OSC 7501) |
 | `integrations/out-of-rounds-news/` | Shepherdr's task news keeps an "out of review rounds" line until it is sent (HD-25, a stopgap until Shepherdr keeps such a line itself; issue draft in `.scratch/upstream/`) |
+| `integrations/needs-card/` | a question a worker asks shows on its Needs-you card in the Tasks panel, wrapped under the row's first line (HD-43, ticket 36; no approve button yet) |
 
 ## Devin
 

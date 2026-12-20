@@ -58,6 +58,10 @@ if [[ ${1:-} != --quick ]]; then
     CLEAN="${HERDR_CHAT_SRC:-$HOME/src/herdr-chat}/herdr-app/mods/chat"
     if [[ -d "$CLEAN" ]]; then cp -R "$CLEAN" "$TMP/mods/chat"; else cp -R "$APP_LIVE/mods/chat" "$TMP/mods/chat"; fi
     cp -R "$APP_LIVE/mods/chat.orig" "$TMP/mods/chat.orig"
+    # Shepherdr's tasks mod too: needs-card patches it (the other apply.sh patches still skip on their own conditions).
+    # Clean from Shepherdr's clone when it is there, so the anchors are still tested once the live one is patched.
+    TASKS="${SHEPHERDR_SRC:-$HOME/src/shepherdr}/mods/tasks"; [[ -d "$TASKS" ]] || TASKS="$APP_LIVE/mods/tasks"
+    [[ -d "$TASKS" ]] && cp -R "$TASKS" "$TMP/mods/tasks"
     APP="$TMP"; HERDR_CHAT=1; backup() { :; }
     # The patches install.sh runs before the apply.sh loop (step 4e4); the apply.sh anchors build on them.
     python3 -I "$HERE/integrations/assistant/patch-assistant.py" "$TMP" >/dev/null || bad "assistant"
@@ -71,6 +75,10 @@ if [[ ${1:-} != --quick ]]; then
     done
     for f in "$TMP"/mods/chat/*.js; do node --check "$f" 2>&1 || bad "node --check ${f#$TMP/}"; done
     herdr-app check "$TMP/mods/chat" || bad "herdr-app check on the patched chat"
+    if [[ -d "$TMP/mods/tasks" ]]; then
+      for f in "$TMP"/mods/tasks/*.js; do node --check "$f" 2>&1 || bad "node --check ${f#$TMP/}"; done
+      herdr-app check "$TMP/mods/tasks" || bad "herdr-app check on the patched tasks"
+    fi
   fi
 fi
 
@@ -106,7 +114,7 @@ if [[ ${1:-} = --against-pins ]]; then
     else diff -rq "$PT/mods.r1" "$PT/mods" >/dev/null || bad "round 2 changed files: a patch is not idempotent"; fi
   done
   for f in "$PT"/mods/*/*.js; do node --check "$f" 2>&1 || bad "node --check ${f#$PT/}"; done
-  for m in chat agent-sidebar tabs-tasks new-menu-tasks reopen-tab file-editor tmux-prefix; do
+  for m in chat agent-sidebar tabs-tasks new-menu-tasks reopen-tab file-editor tmux-prefix tasks; do
     [[ -d "$PT/mods/$m" ]] && { herdr-app check "$PT/mods/$m" >/dev/null 2>&1 || { herdr-app check "$PT/mods/$m" 2>&1 | grep -v WARN | tail -5; bad "herdr-app check $m (pinned)"; }; }
   done
 fi
