@@ -13,7 +13,7 @@ version: a worker that asks a real question shows the question on its card; no a
 - `patch-needscard.py` (applied by `apply.sh` through `integrations/apply-all.sh`, only when the
   tasks mod is installed): three exact-anchor edits to `mods/tasks/main.js` — the import, a card
   check at the top of `needRow`, and the `needCard()` method. The card keeps the row's first line
-  (id, task or agent, where) and gives the question its own wrapped lines below (up to ~3).
+  (id, task or agent, where) and gives the question its own wrapped lines below (up to 3, then cut).
   Re-applied by install.sh; a moved anchor stops it with nothing changed.
 
 Limit: only an AskUserQuestion ask carries the whole question. For a `waiting` or `blocked` item the why

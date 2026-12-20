@@ -47,7 +47,7 @@ B2 = ('    const who = (address) => this.taskTitle(address) ?? agentName(address
 A3 = '  // A task\'s Needs-you item (check, waiting, stopped): the task itself opens, as its row in any\n'
 B3 = '''  // A Needs-you item that is a question (needscard.js cardText): a taller row with the question
   // itself as its main line, wrapped; every other item stays the one-line row (needRow). The first
-  // line is the row's (id, task or agent, where), the second the question, up to ~3 lines.
+  // line is the row's (id, task or agent, where), the second the question, up to 3 lines.
   needCard(x, t, at) {
     const ask = x.kind === "ask" ? this.asks.get(x.id) : null;
     const text = cardText(x, ask, reasonOf(x));
@@ -65,7 +65,7 @@ B3 = '''  // A Needs-you item that is a question (needscard.js cardText): a tall
           .when(Boolean(ref), (el) => el.child(div().flex_none().font_family(ID_FONT).text_size(ID_SIZE).text_color(t.dim).child(ref)))
           .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(title))
           .when(Boolean(at), (el) => el.child(div().flex_none().max_w(140).truncate().text_size(TEXT.label).text_color(t.dim).child(at))))
-        .child(div().text_size(TEXT.body).text_color(t.muted).max_h(54).overflow_hidden().child(text)));
+        .child(div().text_size(TEXT.body).text_color(t.muted).line_height("18px").max_h(54).overflow_hidden().child(text)));
   }
 
 ''' + A3
