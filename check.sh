@@ -58,6 +58,8 @@ if [[ ${1:-} != --quick ]]; then
     CLEAN="${HERDR_CHAT_SRC:-$HOME/src/herdr-chat}/herdr-app/mods/chat"
     if [[ -d "$CLEAN" ]]; then cp -R "$CLEAN" "$TMP/mods/chat"; else cp -R "$APP_LIVE/mods/chat" "$TMP/mods/chat"; fi
     cp -R "$APP_LIVE/mods/chat.orig" "$TMP/mods/chat.orig"
+    # Shepherdr's tasks mod too: needs-card patches it (the other apply.sh patches still skip on their own conditions).
+    [[ -d "$APP_LIVE/mods/tasks" ]] && cp -R "$APP_LIVE/mods/tasks" "$TMP/mods/tasks"
     APP="$TMP"; HERDR_CHAT=1; backup() { :; }
     # The patches install.sh runs before the apply.sh loop (step 4e4); the apply.sh anchors build on them.
     python3 -I "$HERE/integrations/assistant/patch-assistant.py" "$TMP" >/dev/null || bad "assistant"
