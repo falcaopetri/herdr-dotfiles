@@ -5,5 +5,5 @@ if [[ -f "$APP/mods/tasks/main.js" ]]; then
   backup mods/tasks
   python3 -I "$_or/patch-needscard.py" "$APP"
 else
-  echo "needs-card: tasks mod not installed here (already patched: nothing to do)"
+  echo "needs-card: tasks mod not installed here, skipped"
 fi

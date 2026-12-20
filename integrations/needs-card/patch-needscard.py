@@ -27,9 +27,11 @@ MARK = "// needs-card"
 src = open(main_path, encoding="utf-8").read()
 
 # The card's text rule, as a mod file of its own (card.js here is its source; card.test.js tests it).
-shutil.copyfile(os.path.join(here, "card.js"), dest)
+def copy_rule():
+    shutil.copyfile(os.path.join(here, "card.js"), dest)
 
 if MARK in src:
+    copy_rule()
     print("needs-card: already patched")
     sys.exit(0)
 
@@ -71,6 +73,7 @@ B3 = '''  // A Needs-you item that is a question (needscard.js cardText): a tall
 for a in (A1, A2, A3):
     if src.count(a) != 1:
         sys.exit("patch-needscard: anchor not found once in %s (Shepherdr changed the Tasks mod): nothing changed" % main_path)
+copy_rule()  # only once every anchor is found, so a moved anchor changes nothing
 src = src.replace(A1, B1).replace(A2, B2).replace(A3, B3)
 open(main_path, "w", encoding="utf-8").write(src)
 print("needs-card: a question a worker asks shows on its Needs-you card")

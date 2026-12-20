@@ -16,6 +16,12 @@ version: a worker that asks a real question shows the question on its card; no a
   (id, task or agent, where) and gives the question its own wrapped lines below (up to ~3).
   Re-applied by install.sh; a moved anchor stops it with nothing changed.
 
+Limit: only an AskUserQuestion ask carries the whole question. For a `waiting` or `blocked` item the why
+is cut to 40 characters before the panel gets it (herdr-task's `fit()`), so a longer question typed
+in plain text loses its `?` and stays the cut one-line row, and a short one cards with no more text
+than its row. That includes Devin workers, whose asks have no Shepherdr hook. Showing those in full
+needs herdr-task to report the uncut question (a fork change, not made here).
+
 Not verified: the card in the window (install not run, by request); how a multi-question ask wraps;
 whether 3 lines is the right cap. Upstream candidate: the same cardText rule could live in
 `core/needs.js` if Shepherdr wants it.
