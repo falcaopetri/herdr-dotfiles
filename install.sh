@@ -191,7 +191,7 @@ source "$HERE/integrations/apply-all.sh"
 "$HERE/integrations/devin/install.sh"
 
 # 6. Conversation as cards: chat mod config key + Claude Stop hook (no-op outside a cards chat).
-BACKUP="$BACKUP" "$HERE/integrations/cards/install.sh"
+env BACKUP="$BACKUP" "$HERE/integrations/cards/install.sh"
 
 echo "Installed into $APP. Previous files: $BACKUP"
 echo "Check: herdr-app status · shepherdr doctor · then ctrl+shift+l picks the Shepherdr layout"
