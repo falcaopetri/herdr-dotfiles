@@ -92,6 +92,8 @@ if [[ -f "$APP/mods/agent-sidebar/main.js" ]]; then
   # The launcher's Assistant (last in its list): shows the space's Assistant, or asks the tab bar to open one (tabs-tasks).
   [[ -f "$APP/mods/tabs-tasks/main.js" && -f "$APP/mods/agent-sidebar/launcher.js" ]] &&
     patch agent-sidebar/patch-assistant.py
+  # "New space" in the launcher can be named: a name step before the goal one (HD-45). Last: it anchors on the others.
+  [[ -f "$APP/mods/agent-sidebar/launcher.js" ]] && patch agent-sidebar/patch-newspace-name.py
   # The + of the tab bar (Shepherdr's new-menu-tasks) starts agents the same way.
   [[ -f "$APP/mods/new-chat/mod.json" && -f "$APP/mods/new-menu-tasks/main.js" ]] &&
     { backup mods/new-menu-tasks; patch new-menu/patch-agents.py; }
