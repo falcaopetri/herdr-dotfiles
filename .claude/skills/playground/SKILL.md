@@ -27,7 +27,7 @@ A second Herdr app with its own home, `~/.config/herdr-app-test`, started with `
    ```
 4. **Verify**: `HERDR_APP_HOME=~/.config/herdr-app-test herdr-app status` answers with the window's state, and `herdr-app shot <file.png>` (same variable) saves a frame; read the PNG to confirm the inverse look. Tell the user: "a janela clara/escura é o playground".
 
-Every `herdr-app …` and `hc` command aimed at the playground needs `HERDR_APP_HOME=~/.config/herdr-app-test` in front. Without it the command reaches the main window.
+Every `herdr-app …` and `hc` command aimed at the playground needs `HERDR_APP_HOME=~/.config/herdr-app-test` in front. Without it the command reaches the main window. Prefer `bin/playground shot <name> /tmp/<file>.png`, `bin/playground do <name> <command> ...` and `bin/playground hc <name> ...`: they set the variable themselves and refuse a playground that is not running, so they can never reach the main window (and need no approval card).
 
 ## What is not isolated
 

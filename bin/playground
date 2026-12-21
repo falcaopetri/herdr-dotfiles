@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # The disposable Herdr window of the playground skill, without dumping any process environment.
 # Usage: bin/playground open [name] | close [name] | status [name]     (name defaults to "test": ~/.config/herdr-app-<name>)
+#        bin/playground shot <name> <file.png> | do <name> <herdr-app do args...> | hc <name> <hc args...>
+#        shot, do and hc always run with HERDR_APP_HOME of that playground, never the main window (safe to allow without a card).
 # `open` copies the real home (no socket, no backups) and sets the appearance inverse to the main one.
 set -euo pipefail
-cmd="${1:?usage: bin/playground open|close|status [name]}"; name="${2:-test}"
+cmd="${1:?usage: bin/playground open|close|status|shot|do|hc [name]}"; name="${2:-test}"
 home="$HOME/.config/herdr-app-$name"
 pid() { ps eww -ax -o pid=,command= | awk -v h="HERDR_APP_HOME=$home" '$2 ~ /herdr-app$/ && index($0, h) {print $1}' | sed -n 1p; }
 case "$cmd" in
@@ -23,5 +25,16 @@ PY
   close)
     p="$(pid)"; [[ -z "$p" ]] && { echo "not running"; exit 0; }
     kill "$p"; echo "closed pid=$p (home kept: rm -rf $home to forget it)" ;;
+  shot|do|hc)
+    [[ $# -ge 2 ]] || { echo "usage: bin/playground $cmd <name> ..." >&2; exit 2; }
+    [[ "$name" =~ ^[A-Za-z0-9_-]+$ && "$name" != "" ]] || { echo "bad name" >&2; exit 2; }
+    [[ -n "$(pid)" ]] || { echo "playground $name is not running (bin/playground open $name)" >&2; exit 1; }
+    shift 2
+    case "$cmd" in
+      shot) [[ $# -eq 1 && "$1" == /tmp/*.png ]] || { echo "usage: bin/playground shot <name> /tmp/<file>.png" >&2; exit 2; }
+            HERDR_APP_HOME="$home" exec herdr-app shot "$1" ;;
+      do)   HERDR_APP_HOME="$home" exec herdr-app do "$@" ;;
+      hc)   HERDR_APP_HOME="$home" exec hc "$@" ;;
+    esac ;;
   *) echo "unknown: $cmd" >&2; exit 2 ;;
 esac
