@@ -96,6 +96,13 @@ for f in keys programs; do
   if [[ -f "$APP/$f.json" ]]; then jq -s '.[0] * .[1]' "$APP/$f.json" "$HERE/$f.json" > "$APP/$f.json.tmp" && mv "$APP/$f.json.tmp" "$APP/$f.json"
   else cp "$HERE/$f.json" "$APP/$f.json"; fi
 done
+# keys.removed: `<section> <key>` per line; the merge above only adds, so a key I dropped from keys.json is deleted here.
+if [[ -f "$HERE/keys.removed" ]]; then
+  while read -r section key _; do
+    [[ -z "${section:-}" || "$section" == \#* ]] && continue
+    jq --arg s "$section" --arg k "$key" 'if .[$s] then del(.[$s][$k]) else . end' "$APP/keys.json" > "$APP/keys.json.tmp" && mv "$APP/keys.json.tmp" "$APP/keys.json"
+  done < "$HERE/keys.removed"
+fi
 mkdir -p "$APP/my-icons" && cp "$HERE"/my-icons/* "$APP/my-icons/"
 echo "$HERE" > "$APP/dotfiles-path"   # where the `submit` mod appends requests.md
 
@@ -182,6 +189,9 @@ source "$HERE/integrations/apply-all.sh"
 
 # 5. Agent integrations.
 "$HERE/integrations/devin/install.sh"
+
+# 6. Conversation as cards: chat mod config key + Claude Stop hook (no-op outside a cards chat).
+BACKUP="$BACKUP" "$HERE/integrations/cards/install.sh"
 
 echo "Installed into $APP. Previous files: $BACKUP"
 echo "Check: herdr-app status · shepherdr doctor · then ctrl+shift+l picks the Shepherdr layout"

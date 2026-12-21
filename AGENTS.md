@@ -48,8 +48,8 @@ Only my own files are committed. No custom layouts, no other mods besides the on
 `keys.json` has sections: `global`, `terminal`, `mod:<name>` and `layout:<name>`. Key names use dashes (`cmd-shift-t`).
 Shepherdr's keys are merged into the app home by its own installer. Mine live here and
 only carry what I added or overrode.
-- A key meant only for the Shepherdr layout goes in `layout:shepherdr` (e.g. `cmd-n` → `tabs-tasks.newspace`, which
-  overrides the global `cmd-n` → `space.new`).
+- A key meant only for one layout goes in `layout:<name>`. Who owns a key depends on the layout: in `shepherdr-files` (the one I use) `cmd-n` is `agent-sidebar.new`, my patch of the borrowed `agent-sidebar` launcher; in `layout:shepherdr` it is `tabs-tasks.newspace`. Check `keys.json` before saying which mod a key belongs to.
+- A key removed from `keys.json` stays in the app (the merge only adds): list it in `keys.removed` (`<section> <key>` per line) and `install.sh` deletes it.
 - Check for a clash first: `grep '"cmd-n"' ~/.config/herdr-app/keys.json`.
 - Keep the README's key table in sync with `keys.json`.
 - `ctrl-alt-shift-escape` is the escape hatch and cannot be rebound: it sets the shown layout and `keys.json` aside and returns
@@ -85,6 +85,7 @@ purpose (see its comment).
 ## Rules
 
 - Posts to other people's repos (issues, comments, PRs): `docs/agents/upstream-prs.md`.
+- Context that outlives the session (rules, gotchas, how something works) goes in this repo: `docs/agents/` or the doc a pointer here names, never in Claude's memory dir (my home `AGENTS.md` and the vault's `CLAUDE.md` set that rule, and they do not load in a session opened here).
 - Do not commit secrets, tokens or anything from `~/.config/herdr-app/data/`, the backups, or `*.error` files.
 - Do not delete `backup-*` folders in the app home without asking.
 - Match the existing style of `install.sh`: `set -euo pipefail`, idempotent, back up before replacing.

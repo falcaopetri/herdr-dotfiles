@@ -10,4 +10,8 @@ Applies to issues, comments and PRs on any repo that is not mine (ChmaraX/herdr-
 6. **Say what proof is missing.** This machine has no Docker, so ChmaraX's `box scene` clips cannot be made here: the PR text states how the change was checked instead.
 7. **Record** the PR/issue number in the `docs/ux.md` row and end the PR body with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
 
+Which repo: `herdrdev/herdr-app` takes bugs of the desktop app and its mod API (`TextView`, layouts, notifications); `herdrdev/herdr` is the terminal runtime and closes those as the wrong component (herdr#6423 did). Search `herdr-app` for an existing issue first: a closed-as-stale one (herdr-app#1069, bold) takes a comment, not a new issue.
+
+Screenshots: `gh issue create|edit|comment --attach <png>` needs write access to the repo, so on someone else's repo it fails ("attaching files requires write access"). Put the image on the clipboard (`osascript -e 'set the clipboard to (read (POSIX file "<png>") as «class PNGf»)'`) and ask the person to paste it into the issue in the browser. Use invented text in the screenshot, never his data.
+
 Small first contact: an issue for a bug, a PR only after the maintainer answers or a few days pass, for repos that have never had one.

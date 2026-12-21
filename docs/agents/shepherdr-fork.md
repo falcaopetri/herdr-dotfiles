@@ -5,6 +5,8 @@ changes. `shepherdr.pin` names a commit of the fork's branch `mine`; `install.sh
 commit (`$SRC`, `~/src/shepherdr`, is a pinned clone: never edit it). Same model as the herdr-chat fork (`docs/agents/fork.md`),
 with fewer moving parts: no ChmaraX-style `feat/*` merge into `mine`, because the base is the pin.
 
+Settings (Assistant, workers, reviewer): `~/.config/shepherdr/settings.json`, `everywhere.coordinator` (the Assistant), `.worker`, `.reviewer`, each `{agent, model, effort, fast, perm}` (`argv` too for a worker). The file is global: `bin/playground` windows read the same one, so a test there changes the real setup. Save a copy first and restore only the key you changed. The chat's model list uses ids like `swe-2-flash-medium`; the Devin CLI also takes `swe-2-flash`.
+
 ## Branches
 
 | Branch | What | Goes upstream |

@@ -13,7 +13,7 @@ git clone https://github.com/falcaopetri/herdr-dotfiles ~/herdr-dotfiles
 ```
 
 Re-run after `git pull` to update. Whatever it replaces is saved in `~/.config/herdr-app/backup-<time>/`.
-`keys.json`, `programs.json` and `settings.json` are merged (this repo wins per key), so keys from other sources survive. `settings.json` here carries only what I set (`font_family`, a monospace font that ships with macOS, so code and ASCII blocks in the chat align).
+`keys.json`, `programs.json` and `settings.json` are merged (this repo wins per key), so keys from other sources survive. `settings.json` here carries only what I set (`font_family`, a monospace font that ships with macOS, so code and ASCII blocks in the chat align; `ui_font` Helvetica Neue, because the bundled Geist has no Bold face and `**bold**` drew as regular text, herdr-app#1069). A key dropped from `keys.json` is listed in `keys.removed` so `install.sh` deletes it from the app.
 `./install.sh --no-shepherdr` skips Shepherdr, `--no-herdr-chat` skips herdr-chat. `./install.sh --fetch` only downloads (the one step that needs the internet: one tarball per mod repo, one `git fetch` for Shepherdr, cached in `~/.cache/herdr-dotfiles`, override with `HERDR_DOTFILES_CACHE`); a plain `./install.sh` afterwards works offline, so on a restricted network run `--fetch` there and install anywhere. `HERDR_APP_HOME`, `DEVIN_CONFIG_HOME` and `SHEPHERDR_SRC`
 (default `~/src/shepherdr`) override locations.
 Then `shepherdr doctor`, and `ctrl+shift+l` to pick the Shepherdr layout.
@@ -41,6 +41,7 @@ Then `shepherdr doctor`, and `ctrl+shift+l` to pick the Shepherdr layout.
 | `auto-tabs` | tabs name themselves: a Claude Code or Devin tab takes the conversation's title, a terminal tab its program or folder; a tab you rename yourself is left alone. Runs inside Shepherdr's tab bar (`tabs-tasks`) via `integrations/auto-tabs/patch-tabs.py` (install.sh step 4d), not as its own tab bar or layout | [longwave/herdr-auto-tabs](https://github.com/longwave/herdr-auto-tabs) | none stated |
 | Devin hooks | Devin's status in Herdr, and its icon (`programs.json`) | `integrations/devin/` | |
 | Devin in the chat | Shepherdr's chat view follows Devin: a small patch to its `chat` mod, applied by `install.sh` | `integrations/devin/chat/` | |
+| Conversation as cards | The Assistant's chats get a `post_card` tool and a rule (`"cards": true` in the chat mod config, set by `install.sh`); a Claude Stop hook blocks a question asked without a card. Devin: ACP server + rule, no hook | `integrations/cards/` | |
 
 Shepherdr runs programs (`herdr-task`, `git`, `gh`, `hc`, ...), reads files outside its mod folders and reaches
 GitHub (and ElevenLabs, if you turn on voice). `reopen-tab` runs `hc` and `git` and keeps a ledger in `data/reopen-tab/`.
@@ -63,7 +64,6 @@ Shepherdr's `layout:shepherdr` keys plus mine are copied to `layout:shepherdr-fi
 | `cmd+e` | prefix menu (`tmux-prefix`, borrowed and patched): tmux-style tab/pane/space keys plus mine (`a` Keep awake, live ON/off, `b` submit, `e` Devin sessions, `s` keep, `r` reopen, `i` chat input, `/` shortcuts); `?` lists all |
 | `cmd+shift+e` | Devin sessions: list, archive or restore with Enter (`devin-sessions`, uses `devin-archive`) |
 | `cmd+shift+o` | find a file by name in the focused session's folder, newest first; ↑/↓ and Enter open it in `file-editor` (`omnisearch`). `cmd+p` stays Herdr's picker |
-| `cmd+l` | focus the input box of the Shepherdr chat on screen (`chat.focus`) |
 | `cmd+shift+c` | with text selected in a chat message: copy its Markdown source as plain text (`chat.copyraw`, a commit of my herdr-chat fork's `mine` branch); no selection, nothing copied; `cmd+c` is unchanged |
 | `cmd+1..9` | open the Nth session as the sidebar lists it now (`agent-sidebar.N`), each row shows its ⌘N, in `shepherdr-files` only; replaces `cmd+1..9` = tabs there (the order follows the list, so it moves with status). With the sidebar closed the key shows Herdr's "unknown command" toast: Herdr sends a mod's commands only to a shown copy, and the sidebar is hidden then. Kept on purpose: the toast is harmless, and a fix would mean routing `cmd+N` elsewhere |
 | `cmd+n` | new session: the sidebar's launcher (`agent-sidebar.new`), in `shepherdr-files` |

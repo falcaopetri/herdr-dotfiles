@@ -10,6 +10,7 @@ requests.md
 # third-party skills (mattpocock/skills): reinstall with npx skills@latest add
 .claude/skills/*
 !.claude/skills/playground/
+!.claude/skills/herdr-ops/
 
 # local-markdown issue tracker
 .scratch/

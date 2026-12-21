@@ -15,6 +15,24 @@ const stamp = () => {
 };
 
 const IMAGE = /\.(png|jpe?g|gif|webp|bmp|heic|svg)$/i;
+
+// A bug someone else must reproduce needs the same facts every time. The text field starts as a prompt for them,
+// and a `ctx:` line (machine, macOS, app version, herdr-chat pin) is added on submit so "works here, not at work" is visible.
+const PLACEHOLDER = {
+  bug: "What did you do (steps)? What did you expect? What happened instead? Always or sometimes? Which screen: chat, sidebar, tasks...?",
+  feature: "What should it do, and why? What do you do today instead?",
+};
+const sh = async (cmd, args) => {
+  try { const r = await exec(cmd, args); return r?.code ? "" : String(r?.stdout ?? "").trim(); } catch { return ""; }
+};
+async function context(where) {
+  const host = await sh("scutil", ["--get", "ComputerName"]);
+  const mac = await sh("sw_vers", ["-productVersion"]);
+  const app = (await sh("herdr-app", ["--version"])) || (await sh("/Users/falcaopetri/.local/bin/herdr-app", ["--version"]));
+  const pinText = (await readTextFile(`${where}/herdr-chat.pin`)) ?? "";
+  const pin = (pinText.split("\n").filter((l) => l && !l.startsWith("#")).pop() ?? "").split(/\s+/)[1] ?? "";
+  return [host && `host ${host}`, mac && `macOS ${mac}`, app, pin && `herdr-chat pin ${pin.slice(0, 7)}`].filter(Boolean).join(" · ");
+}
 const baseName = (p) => p.split("/").pop();
 
 export default class Submit extends View {
@@ -22,7 +40,7 @@ export default class Submit extends View {
     this.kind = "bug";
     this.error = "";
     this.images = []; // absolute source paths, copied into <repo>/requests-assets/ on submit
-    this.input = TextareaState.new({ placeholder: "What is broken, or what should it do?" });
+    this.input = TextareaState.new({ placeholder: PLACEHOLDER.bug });
     this.input.set_auto_grow(2, 8);
     this.inputFocused = true;
     this.input.on("submit", (e, cx) => { if (e?.shift) { this.input.replace("\n"); cx.notify(); } else this.submit(cx); });
@@ -72,7 +90,8 @@ export default class Submit extends View {
             links.push(`![](requests-assets/${name})`);
           }
         }
-        const entry = [text, links.join(" ")].filter(Boolean).join("\n  ");
+        const ctx = await context(where);
+        const entry = [text, links.join(" "), ctx && `ctx: ${ctx}`].filter(Boolean).join("\n  ");
         const file = `${where}/requests.md`;
         const old = await readTextFile(file);
         const head = old === null ? "# Requests\n\nBugs and feature requests about this setup, from the Submit dialog (`cmd+e` then `b`). Open ones are `- [ ]`.\n\n" : old.replace(/\n*$/, "\n");
@@ -101,7 +120,7 @@ export default class Submit extends View {
       .border_color(this.kind === kind ? t.accent : t.input)
       .bg(this.kind === kind ? t.raised : t.background)
       .text_color(this.kind === kind ? t.foreground : t.dim)
-      .on_click((_e, cx) => { this.kind = kind; this.input.focus(); cx.notify(); }).child(kind);
+      .on_click((_e, cx) => { this.kind = kind; this.input.set_placeholder?.(PLACEHOLDER[kind]); this.input.focus(); cx.notify(); }).child(kind);
     return v_flex().id("submit").track_focus(this.handle).on_key_down((e, cx) => this.key(e, cx))
       .on_drop((e, cx) => this.addImages(e.paths, cx))
       .w_full().min_h(0).p(18).bg(t.popover).text_color(t.foreground)
@@ -117,7 +136,7 @@ export default class Submit extends View {
           .text_size(11.5).text_color(t.dim).cursor_pointer().hover(s => s.opacity(0.7))
           .on_click((_e, cx) => { this.images.splice(i, 1); cx.notify(); }).child(`${baseName(p)}  ×`))))
       .child(div().pt(6).text_size(11.5).text_color(this.error ? t.danger ?? "#e5484d" : t.dim)
-        .child(this.error || "Enter: submit · Shift+Enter: new line. Appended to requests.md in the herdr-dotfiles repo."))
+        .child(this.error || (this.kind === "bug" ? "A screenshot or the exact text helps. Say if you saw it only on the work machine. " : "") + "Enter: submit · Shift+Enter: new line. Machine and versions are added automatically."))
       .child(h_flex().pt(20).gap(8).justify_end()
         .child(button("submit-cancel", "Cancel", false, () => closeOverlay(props()?.overlay)))
         .child(button("submit-ok", "Submit", true, (_e, cx) => this.submit(cx))));
