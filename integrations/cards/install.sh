@@ -4,7 +4,8 @@
 #  2. the Stop hook of herdr-chat (bin/hc-stop-cards.mjs, a no-op outside a cards chat) into ~/.claude/settings.json.
 #  3. Devin's own config (~/.config/devin/config.json, DEVIN_CONFIG overrides): the `cards` stdio server under mcpServers.
 #     Devin 3000.1.27 ignores the ACP mcpServers the host sends, so the server is registered here; it inherits HC_CARDS_FILE
-#     from the devin process. Outside herdr-chat it answers post_card with an error (bin/hc-cards-mcp.mjs).
+#     from the devin process. Outside herdr-chat it answers post_card with an error (bin/hc-cards-mcp.mjs, from the pin that carries
+#     the guard: before that pin the server is a silent no-op outside a cards chat).
 # The host still sends the ACP entry and the rule (--agent-config): harmless, and it works once Devin connects them.
 # No Devin hook yet (its Stop stdin is unverified).
 set -euo pipefail
@@ -29,14 +30,14 @@ if [[ -f "$hook" ]]; then
   fi
 fi
 
-# 3. Devin: the server under its own mcpServers. Its path is the installed herdr-chat clone's (never a worktree's), so it is
-# rewritten when the path changes. The file is backed up before any change.
+# 3. Devin: the server under its own mcpServers. Its node and path are the installed herdr-chat clone's (never a worktree's),
+# so it is rewritten when either changes. The file is backed up before any change.
 server="$CHATSRC/bin/hc-cards-mcp.mjs"
 devin_cfg="${DEVIN_CONFIG:-$HOME/.config/devin/config.json}"
 node_bin="$(command -v node || true)"
 if [[ -f "$server" && -n "$node_bin" ]]; then
   mkdir -p "$(dirname "$devin_cfg")"; [[ -f "$devin_cfg" ]] || echo '{}' > "$devin_cfg"
-  if ! jq -e --arg s "$server" '.mcpServers.cards.args == [$s]' "$devin_cfg" >/dev/null; then
+  if ! jq -e --arg n "$node_bin" --arg s "$server" '.mcpServers.cards.command == $n and .mcpServers.cards.args == [$s]' "$devin_cfg" >/dev/null; then
     mkdir -p "$BACKUP/devin"; cp "$devin_cfg" "$BACKUP/devin/config.json"
     jq --arg n "$node_bin" --arg s "$server" '.mcpServers = ((.mcpServers // {}) + {cards: {command: $n, args: [$s], env: {}}})' "$devin_cfg" > "$devin_cfg.tmp" && mv "$devin_cfg.tmp" "$devin_cfg"
   fi
