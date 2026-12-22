@@ -29,6 +29,10 @@ step "cards install step is idempotent"
 CT="$(mktemp -d)"; mkdir -p "$CT/app/mods/chat" "$CT/home" "$CT/src/bin"; echo '{}' > "$CT/app/mods/chat/config.json"; : > "$CT/src/bin/hc-stop-cards.mjs"
 for _ in 1 2; do HOME="$CT/home" HERDR_APP_HOME="$CT/app" HERDR_CHAT_SRC="$CT/src" "$HERE/integrations/cards/install.sh" || bad "integrations/cards/install.sh"; done
 [[ "$(jq '.hooks.Stop | length' "$CT/home/.claude/settings.json")" == 1 && "$(jq -r .cards "$CT/app/mods/chat/config.json")" == true ]] || bad "cards install step is not idempotent"
+# Devin's config gets the cards server once (its other keys kept, the old file backed up), pointing at the installed clone
+echo '{"mcpServers":{"other":{"command":"x","args":[]}}}' > "$CT/devin.json"; : > "$CT/src/bin/hc-cards-mcp.mjs"
+for _ in 1 2; do HOME="$CT/home" HERDR_APP_HOME="$CT/app" HERDR_CHAT_SRC="$CT/src" DEVIN_CONFIG="$CT/devin.json" BACKUP="$CT/bk" "$HERE/integrations/cards/install.sh" || bad "integrations/cards/install.sh (devin)"; done
+[[ "$(jq -r '.mcpServers.cards.args[0]' "$CT/devin.json")" == "$CT/src/bin/hc-cards-mcp.mjs" && "$(jq '.mcpServers | keys | length' "$CT/devin.json")" == 2 && -f "$CT/bk/devin/config.json" ]] || bad "cards install step does not register the devin server"
 rm -rf "$CT"
 
 step "no URL.pathname for file paths (it keeps %20: breaks under \"Not Synced\")"

@@ -41,7 +41,7 @@ Then `shepherdr doctor`, and `ctrl+shift+l` to pick the Shepherdr layout.
 | `auto-tabs` | tabs name themselves: a Claude Code or Devin tab takes the conversation's title, a terminal tab its program or folder; a tab you rename yourself is left alone. Runs inside Shepherdr's tab bar (`tabs-tasks`) via `integrations/auto-tabs/patch-tabs.py` (install.sh step 4d), not as its own tab bar or layout | [longwave/herdr-auto-tabs](https://github.com/longwave/herdr-auto-tabs) | none stated |
 | Devin hooks | Devin's status in Herdr, and its icon (`programs.json`) | `integrations/devin/` | |
 | Devin in the chat | Shepherdr's chat view follows Devin: a small patch to its `chat` mod, applied by `install.sh` | `integrations/devin/chat/` | |
-| Conversation as cards | The Assistant's chats get a `post_card` tool and a rule (`"cards": true` in the chat mod config, set by `install.sh`); a Claude Stop hook blocks a question asked without a card. Devin: ACP server + rule, no hook | `integrations/cards/` | |
+| Conversation as cards | The Assistant's chats get a `post_card` tool and a rule (`"cards": true` in the chat mod config, set by `install.sh`); a Claude Stop hook blocks a question asked without a card. Devin: `cards` server in `~/.config/devin/config.json` (ACP and `--agent-config` also sent, Devin does not connect them yet) + rule, no hook | `integrations/cards/` | |
 
 Shepherdr runs programs (`herdr-task`, `git`, `gh`, `hc`, ...), reads files outside its mod folders and reaches
 GitHub (and ElevenLabs, if you turn on voice). `reopen-tab` runs `hc` and `git` and keeps a ledger in `data/reopen-tab/`.
