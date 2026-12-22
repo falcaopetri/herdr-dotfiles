@@ -39,7 +39,7 @@ Do not edit, in the app home or here, anything that belongs to someone else:
   name into `mods/` here.
 - Borrowed mods listed in `sources.tsv` (`reopen-tab`). Move the pin instead.
 
-Exceptions, all anchored patches under `integrations/<name>/` (herdr-chat itself is my fork, not a patch target: `docs/agents/fork.md`) that `install.sh` re-applies (the list and order are `integrations/apply-all.sh`; `docs/ux.md` says what each delivers and when it can go; each has its own `README.md` or docstring). Three were approved explicitly instead of a clone: `devin/chat/patch-chat.py` (Shepherdr's `chat` for Devin), `reopen/patch-plan.py` (Devin in the `reopen-tab` mod's `RESUME` table) and `devin/tasks/patch-terminal.py` (a Devin task opens on its Terminal, one edit to Shepherdr's `tasks` mod: HD-32). `needs-card/` patches Shepherdr's `tasks` mod whether or not herdr-chat is installed (HD-43). The rest apply only while herdr-chat is installed: herdr-chat's `chat` mod then stands in for Shepherdr's (`mods/chat.orig`): see the README. Don't hand-edit `mods/chat` otherwise; when a pin bump breaks a patch, fix the patch.
+Exceptions: anchored patches under `integrations/<name>/` that `install.sh` re-applies (list and order: `integrations/apply-all.sh`; what each delivers: `docs/ux.md`; approvals, herdr-chat dependence, `mods/chat.orig`: `docs/agents/patches.md`). Don't hand-edit `mods/chat`; when a pin bump breaks a patch, fix the patch.
 
 Only my own files are committed. No custom layouts, no other mods besides the ones above (see README). `requests-assets/` (images attached in the submit dialog) is gitignored.
 
@@ -88,6 +88,8 @@ purpose (see its comment).
 - Context that outlives the session (rules, gotchas, how something works) goes in this repo: `docs/agents/` or the doc a pointer here names, never in Claude's memory dir (my home `AGENTS.md` and the vault's `CLAUDE.md` set that rule, and they do not load in a session opened here).
 - Do not commit secrets, tokens or anything from `~/.config/herdr-app/data/`, the backups, or `*.error` files.
 - Do not delete `backup-*` folders in the app home without asking.
+- The tree often holds my uncommitted edits: commit by path (`git commit <paths>`), and leave `stash`, `checkout` and `reset` alone.
+- Conversation as cards (Assistant chats, Devin facts): `docs/agents/cards.md`.
 - Match the existing style of `install.sh`: `set -euo pipefail`, idempotent, back up before replacing.
 - After changing install behavior, keys or the file layout, update the README in the same change.
 - `docs/ux.md` lists the UX I want and how each item is delivered (upstream, patch, falta). Update it in the same change that adds, drops or re-anchors a patch, moves a pin or closes a ticket; on a pin bump, re-read the mod's new `feat:` commits against it and mark what became `upstream`.

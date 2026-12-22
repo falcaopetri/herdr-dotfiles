@@ -11,3 +11,11 @@ Found by trying things in the window; the guide in `~/.config/herdr-app/AGENTS.m
 - **`mod.open` toggles** (`herdr-app do mod.open '{"name":"x"}'` again closes it); an overlay mod's size is `"overlay": {"width", "height"}` in `mod.json`.
 - **`TextView` comes from `"gpui-base"`**, not `"gpui-kit"` (`import { TextView } from "gpui-base"`); `div`, `View` come from `"gpui-kit"`.
 - **The playground shares `~/.config/shepherdr`** with the main window (`docs/agents/shepherdr-fork.md`).
+
+## Feeding a playground chat without typing
+
+Never type into a window (osascript keystrokes go to whichever app is frontmost). Instead:
+- In the playground home's `mods/chat/config.json` point `claude` at the fork's `tests/fake-claude/fake-claude.mjs` and, to test host changes, `host` at the worktree's `bin/herdr-chat-host`. Open the chat tab with `hostEnv` `{FAKE_CLAUDE_SCENARIO, CLAUDE_CONFIG_DIR, HC_CARDS_FILE}`.
+- Send the first message with `bin/playground-send <data/herdr-chat/chats/<chat>.json> "<text>"`.
+- `bin/try-worktree` diffs against the pin, so it fails on top of `mine`: `rsync -a --exclude config.json <worktree>/herdr-app/mods/chat/ $HERDR_APP_HOME/mods/chat/`. `try-worktree --revert` restores `config.json` too: re-point `claude`/`host` after.
+- `herdr-app do chat.<cmd>` goes to the FOCUSED chat, which in a playground copy can be a view of a real session.
