@@ -6,7 +6,7 @@
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, TextareaState, Textarea } from "gpui-base";
-import { appHome, closeOverlay, exec, notify, pickFiles, props, readTextFile, theme, writeTextFile } from "herdr";
+import { appHome, closeOverlay, exec, notify, pickFiles, props, readTextFile, shared, theme, writeTextFile } from "herdr";
 
 const pad = (n) => String(n).padStart(2, "0");
 const stamp = () => {
@@ -17,7 +17,7 @@ const stamp = () => {
 const IMAGE = /\.(png|jpe?g|gif|webp|bmp|heic|svg)$/i;
 
 // A bug someone else must reproduce needs the same facts every time. The text field starts as a prompt for them,
-// and a `ctx:` line (machine, macOS, app version, herdr-chat pin) is added on submit so "works here, not at work" is visible.
+// and a `ctx:` line (layout on screen, machine, macOS, app version, herdr-chat pin) is added on submit so "works here, not at work" is visible.
 const PLACEHOLDER = {
   bug: "What did you do (steps)? What did you expect? What happened instead? Always or sometimes? Which screen: chat, sidebar, tasks...?",
   feature: "What should it do, and why? What do you do today instead?",
@@ -31,7 +31,8 @@ async function context(where) {
   const app = (await sh("herdr-app", ["--version"])) || (await sh("/Users/falcaopetri/.local/bin/herdr-app", ["--version"]));
   const pinText = (await readTextFile(`${where}/herdr-chat.pin`)) ?? "";
   const pin = (pinText.split("\n").filter((l) => l && !l.startsWith("#")).pop() ?? "").split(/\s+/)[1] ?? "";
-  return [host && `host ${host}`, mac && `macOS ${mac}`, app, pin && `herdr-chat pin ${pin.slice(0, 7)}`].filter(Boolean).join(" · ");
+  const layout = shared("layout");
+  return [layout && `layout ${layout}`, host && `host ${host}`, mac && `macOS ${mac}`, app, pin && `herdr-chat pin ${pin.slice(0, 7)}`].filter(Boolean).join(" · ");
 }
 const baseName = (p) => p.split("/").pop();
 
@@ -136,7 +137,7 @@ export default class Submit extends View {
           .text_size(11.5).text_color(t.dim).cursor_pointer().hover(s => s.opacity(0.7))
           .on_click((_e, cx) => { this.images.splice(i, 1); cx.notify(); }).child(`${baseName(p)}  ×`))))
       .child(div().pt(6).text_size(11.5).text_color(this.error ? t.danger ?? "#e5484d" : t.dim)
-        .child(this.error || (this.kind === "bug" ? "A screenshot or the exact text helps. Say if you saw it only on the work machine. " : "") + "Enter: submit · Shift+Enter: new line. Machine and versions are added automatically."))
+        .child(this.error || (this.kind === "bug" ? "A screenshot or the exact text helps. Say if you saw it only on the work machine. " : "") + "Enter: submit · Shift+Enter: new line. Layout, machine and versions are added automatically."))
       .child(h_flex().pt(20).gap(8).justify_end()
         .child(button("submit-cancel", "Cancel", false, () => closeOverlay(props()?.overlay)))
         .child(button("submit-ok", "Submit", true, (_e, cx) => this.submit(cx))));
