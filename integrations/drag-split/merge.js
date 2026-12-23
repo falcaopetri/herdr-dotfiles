@@ -19,16 +19,17 @@ function half(root, id) {
 }
 
 // The document with tab `from` moved into tab `into`, on its `side` ("left", "right", "up", "down"), and the
-// terminals that moved. Null when the two are not different tabs of the same space. `newId()`: a node id.
+// terminals and mod panes that moved. Null when the two are not different tabs of the same space. `newId()`: a node id.
 export function mergeTabs(doc, { from, into, side, newId }) {
   const next = JSON.parse(JSON.stringify(doc));
   const space = next?.spaces?.find((s) => s.tabs?.some((t) => t.id === into));
   const source = space?.tabs.find((t) => t.id === from);
   const target = space?.tabs.find((t) => t.id === into);
   if (from === into || !source?.root || !target?.root) return null;
-  const terminals = [];
+  const terminals = [], mods = [];
   const walk = (n) => {
     if (n.content?.terminal) terminals.push(n.content.terminal);
+    if (n.content?.mod) mods.push(n.content.mod);
     n.children?.forEach(walk);
   };
   walk(source.root);
@@ -39,5 +40,5 @@ export function mergeTabs(doc, { from, into, side, newId }) {
     children: side === "left" || side === "up" ? [moved, kept] : [kept, moved],
   };
   space.tabs = space.tabs.filter((t) => t !== source);
-  return { doc: next, space: space.id, terminals };
+  return { doc: next, space: space.id, terminals, mods };
 }

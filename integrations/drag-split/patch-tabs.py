@@ -33,7 +33,7 @@ else:
   // the shown tab; side null: releasing does nothing, `text` says why.
   dragTab(e, cx, tab, space, panelWidth) {
     const bar = { x: e.position.x - e.local_position.x, y: e.position.y - e.local_position.y, width: e.bounds.width, height: e.bounds.height };
-    const top = bar.y + bar.height;
+    const top = bar.y + bar.height + 40;  // clear of the bar, so a slip while reordering splits nothing
     const area = { x: bar.x, y: top, width: bar.width - panelWidth, height: globalThis.window.viewport_size().height - top };
     const side = tab ? dropSide(e.position.x, e.position.y, area) : null;
     const into = space?.tabs.find(t => t.active);

@@ -12,7 +12,8 @@ const newId = () => { let n = 0; return () => `s${++n}`; };
 const merge = (from, into, side) => mergeTabs(doc(), { from, into, side, newId: newId() });
 
 test("moves the whole tab beside the other one, keeping pane ids and hidden hosts", () => {
-  const { doc: d, terminals, space } = merge("tbB", "tbA", "right");
+  const { doc: d, terminals, mods, space } = merge("tbB", "tbA", "right");
+  assert.deepEqual(mods, ["chat"]);
   assert.equal(space, "sp1");
   assert.deepEqual(terminals, ["t3"]);
   assert.deepEqual(d.spaces[0].tabs.map((t) => t.id), ["tbA"]);

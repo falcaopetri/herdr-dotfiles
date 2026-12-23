@@ -11,8 +11,9 @@ still reorders.
   does), then relabels the moved terminals `herdr.tab`.
 - `patch-tabs.py`: copies both into `tabs-tasks` and adds the drag.
 
-Refused, with the reason in the bar: the shown tab onto itself, the Assistant's tab as the one dragged, and tabs of
+The drop counts from 40 px below the bar, so a slip while reordering splits nothing. Refused, with the reason in the bar: the shown tab onto itself, the Assistant's tab as the one dragged, and tabs of
 another machine (their layout is in that machine's core).
 
-A chat tab keeps its host only with the herdr-chat fork commit "a chat whose tab moved into another keeps its host";
-without it the host is sometimes restarted on the same session (seen 1 time in 5), which cuts a running turn.
+A chat tab moves only with the herdr-chat fork commit "a chat whose tab moved into another keeps its host":
+without it the host is sometimes restarted on the same session (seen 1 time in 5), cutting a running turn, so
+`move.js` refuses the drag and says to move the pin.
