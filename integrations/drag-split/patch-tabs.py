@@ -53,7 +53,7 @@ else:
       .on_window_mouse_move((e, cx) => {
         if (this.pressed === null || this.pressed === undefined) return;
         if (e.pressed_button !== "left") { this.pressed = null; if (this.drop) { this.drop = null; cx.notify(); } return; }
-        this.dragTab(e, cx, shown[this.pressed], space, panel && !panel.hidden ? panel.size?.px ?? 0 : 0);
+        this.dragTab(e, cx, shown[this.pressed], space, panel && !panel.hidden ? (panel.size?.px ?? 0) * settings().zoom : 0);  // layout px are zoomed on screen
       })
       .on_window_mouse_up("left", (_e, cx) => {
         const drop = this.drop;
