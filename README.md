@@ -72,7 +72,7 @@ Shepherdr's `layout:shepherdr` keys plus mine are copied to `layout:shepherdr-fi
 | `cmd+w` | in `shepherdr-files`: put the focused agent away without ending it (its chat pane closes, or its terminal is parked; it keeps running and stays in the sidebar, and a click on the row brings the chat back: `integrations/chat-keepalive/`), even as the last pane of a space; shells and other panes close their tab as before (`agent-sidebar.close`); the ✕ on a sidebar row (second click) ends the session instead |
 | `cmd+shift+g` | in `shepherdr-files`: edit the goal of the focused session in the sidebar's rename field (`agent-sidebar.goal`); empty clears it |
 
-There is one layout, `shepherdr-files`, and everything I add goes into it.
+My day-to-day layout is `shepherdr-files`, and what I add goes into it. `cockpit-tasks` is a second one, generated too (`integrations/cockpit-tasks/`).
 
 Shepherdr merges its own keys (`ctrl+k` jump, `ctrl+shift+?`, `alt+1..9`, ...) at install.
 
@@ -81,7 +81,7 @@ Shepherdr merges its own keys (`ctrl+k` jump, `ctrl+shift+?`, `alt+1..9`, ...) a
 `install.sh` (step 2b) sets `telemetry: false` in the app's `settings.json` (no anonymous usage data) and `everywhere.agents.feedback: false` in `~/.config/shepherdr/settings.json` (agents never offer to file Shepherdr problems as GitHub issues). Ideas and bugs go to `requests.md` through the `submit` mod and stay on this machine.
 
 
-More herdr-chat patches live in `integrations/<name>/`, each with its own `README.md` and an `apply.sh` that `install.sh` sources in name order (step 4e5): `chat-panel` (the Tasks panel). File links, quote replies, copy raw, the cache chip, cmd+w keeping a chat alive and Devin are no longer patches: they are commits of my herdr-chat fork's `mine` branch (`herdr-chat.pin`). `./check.sh` validates them all.
+More herdr-chat patches live in `integrations/<name>/`, each with its own `README.md` and an `apply.sh` that `install.sh` sources in name order (step 4e5): `chat-panel` (the Tasks panel), `cockpit-tasks` (writes the layout `cockpit-tasks`: cockpit with Shepherdr's tab bar, Tasks panel, Assistant and file editor). File links, quote replies, copy raw, the cache chip, cmd+w keeping a chat alive and Devin are no longer patches: they are commits of my herdr-chat fork's `mine` branch (`herdr-chat.pin`). `./check.sh` validates them all.
 
 With herdr-chat installed, `install.sh` also copies Shepherdr's `session-note.sh` (from `mods/chat.orig`) into herdr-chat's `mods/chat`, because the SessionStart hook in Claude's and Codex's config still points there.
 
