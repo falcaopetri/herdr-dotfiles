@@ -72,6 +72,10 @@ if [[ ${1:-} != --quick ]]; then
     # Clean from Shepherdr's clone when it is there, so the anchors are still tested once the live one is patched.
     TASKS="${SHEPHERDR_SRC:-$HOME/src/shepherdr}/mods/tasks"; [[ -d "$TASKS" ]] || TASKS="$APP_LIVE/mods/tasks"
     [[ -d "$TASKS" ]] && cp -R "$TASKS" "$TMP/mods/tasks"
+    # cockpit and reopen-tab: cockpit-sidebar patches them. cockpit's own clone is the clean one, as above.
+    COCKPIT="${COCKPIT_SRC:-$HOME/.claude/plugins/marketplaces/cockpit}/app/mods/cockpit"; [[ -d "$COCKPIT" ]] || COCKPIT="$APP_LIVE/mods/cockpit"
+    [[ -d "$COCKPIT" ]] && cp -R "$COCKPIT" "$TMP/mods/cockpit"
+    [[ -d "$APP_LIVE/mods/reopen-tab" ]] && cp -R "$APP_LIVE/mods/reopen-tab" "$TMP/mods/reopen-tab"
     # The layouts cockpit-tasks is built from, when this machine has them.
     mkdir -p "$TMP/layouts"; for f in layouts/cockpit.json layouts/shepherdr.json keys.json; do [[ -f "$APP_LIVE/$f" ]] && cp "$APP_LIVE/$f" "$TMP/$f"; done
     APP="$TMP"; HERDR_CHAT=1; backup() { :; }
@@ -87,6 +91,11 @@ if [[ ${1:-} != --quick ]]; then
     done
     for f in "$TMP"/mods/chat/*.js; do node --check "$f" 2>&1 || bad "node --check ${f#$TMP/}"; done
     herdr-app check "$TMP/mods/chat" || bad "herdr-app check on the patched chat"
+    for m in cockpit reopen-tab; do
+      [[ -d "$TMP/mods/$m" ]] || continue
+      for f in "$TMP/mods/$m"/*.js; do node --check "$f" 2>&1 || bad "node --check ${f#$TMP/}"; done
+      herdr-app check "$TMP/mods/$m" || bad "herdr-app check on the patched $m"
+    done
     if [[ -d "$TMP/mods/tasks" ]]; then
       for f in "$TMP"/mods/tasks/*.js; do node --check "$f" 2>&1 || bad "node --check ${f#$TMP/}"; done
       herdr-app check "$TMP/mods/tasks" || bad "herdr-app check on the patched tasks"
