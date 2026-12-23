@@ -19,9 +19,14 @@ export function build(cockpit, shepherdr, filesMod) {
   const root = structuredClone(cockpit);
   const tasks = structuredClone(one(shepherdr, "tasks"));
   const artifacts = structuredClone(one(shepherdr, "artifacts"));
-  const floating = ["chat-call", "toasts"].map((id) => structuredClone(one(shepherdr, id)));
+  const toasts = structuredClone(one(shepherdr, "toasts"));
 
   one(root, "tabs").content = { mod: "tabs-tasks" };
+
+  // Shepherdr's footer is cockpit's plus the "Shepherdr" row, the only way into Shepherdr's settings.
+  const footer = one(root, "sidebar-footer"), theirs = one(shepherdr, "sidebar-footer");
+  footer.content = structuredClone(theirs.content);
+  footer.size = structuredClone(theirs.size);
 
   // The side panel moves out of the Work screen, beside every screen: the tab bar's Tasks button works on Home too.
   const area = one(root, "main-area"), work = one(root, "work"), center = one(root, "center"), panel = one(root, "panel");
@@ -38,7 +43,7 @@ export function build(cockpit, shepherdr, filesMod) {
   body.children.push(tasks, artifacts);
   body.active = "tasks";
 
-  root.floating = [...(root.floating ?? []), ...floating];
+  root.floating = [...(root.floating ?? []), toasts];
 
   const frame = { id: "frame", type: "column" };
   for (const k of ROOT_KEYS) if (k in root) { frame[k] = root[k]; delete root[k]; }
