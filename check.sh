@@ -72,6 +72,8 @@ if [[ ${1:-} != --quick ]]; then
     # Clean from Shepherdr's clone when it is there, so the anchors are still tested once the live one is patched.
     TASKS="${SHEPHERDR_SRC:-$HOME/src/shepherdr}/mods/tasks"; [[ -d "$TASKS" ]] || TASKS="$APP_LIVE/mods/tasks"
     [[ -d "$TASKS" ]] && cp -R "$TASKS" "$TMP/mods/tasks"
+    # The layouts cockpit-tasks is built from, when this machine has them.
+    mkdir -p "$TMP/layouts"; for f in layouts/cockpit.json layouts/shepherdr.json keys.json; do [[ -f "$APP_LIVE/$f" ]] && cp "$APP_LIVE/$f" "$TMP/$f"; done
     APP="$TMP"; HERDR_CHAT=1; backup() { :; }
     # The patches install.sh runs before the apply.sh loop (step 4e4); the apply.sh anchors build on them.
     python3 -I "$HERE/integrations/assistant/patch-assistant.py" "$TMP" >/dev/null || bad "assistant"
