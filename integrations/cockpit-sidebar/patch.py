@@ -38,7 +38,7 @@ SIDEBAR = [
 import {{ appHome, checking, readTextFile }} from "herdr";
 import * as fs from "fs/promises";
 import * as reopenPlan from "./reopen-plan.js";
-import {{ noteSessions, noteClaude, closedRows, onScreen }} from "./closed.js";
+import {{ noteSessions, closedRows, parkedChats, onScreen }} from "./closed.js";
 ''' + IMPORT),
     ('''    this.agents = new AgentsModel();
 ''', '''    this.closed = [];
@@ -53,7 +53,7 @@ import {{ noteSessions, noteClaude, closedRows, onScreen }} from "./closed.js";
 ''', '''    this.frame.onScreen = onScreen(f, panes(), terminals() ?? []);
     const place = f ? `${f.space}/${f.tab}` : null;
 '''),
-    ('''...this.agentRows(k, rows, band, cx, order), ...this.spaceRows''', '''...this.agentRows(k, rows, band, cx, order), ...this.closedList(k), ...this.spaceRows'''),
+    ('''...this.agentRows(k, rows, band, cx, order), ...this.spaceRows''', '''...this.agentRows(k, rows, band, cx, order), ...this.closedList(k, rows), ...this.spaceRows'''),
     ('''    const focusedNow = this.frame.focused?.terminal === r.address;
 ''', '''    const focusedNow = this.frame.onScreen.has(r.address);
 '''),
@@ -83,12 +83,12 @@ import {{ noteSessions, noteClaude, closedRows, onScreen }} from "./closed.js";
       const ls = await hc(["ls", "--all", "--json"]);
       if (ls.code !== 0) return;
       const all = JSON.parse(ls.stdout).terminals || [];
-      // A live terminal's pid and creation time never change: read each once.
-      const live = all.filter((t) => t.state === "live");
-      await this.readRecords(this.liveRecords, live);
       const noted = await exec("sh", ["-c", 'cat "${XDG_CACHE_HOME:-$HOME/.cache}/cockpit/resume/agents.json" 2>/dev/null']);
+      // A live terminal's pid and creation time never change: read each once.
+      const running = all.filter((t) => t.state === "live" && !t.address.includes("/"));
+      await this.readRecords(this.liveRecords, running);
       const claude = await exec("sh", ["-c", '{ ps -A -o pid=,ppid=; jq -r \\'"S \\\\(.pid) \\\\(.sessionId)"\\' "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"/sessions/*.json; } | awk \\'$1 == "S" { s[$2] = $3; next } { pp[$1] = $2 } END { for (p in s) if (p in pp) print p, pp[p], s[p] }\\'']);
-      const next = noteClaude(noteSessions(this.sessions, noted.stdout), claude.stdout, live.map((t) => this.liveRecords.get(t.address)).filter(Boolean));
+      const next = noteSessions(this.sessions, terminals() ?? [], noted.stdout, claude.stdout, running.map((t) => this.liveRecords.get(t.address)).filter(Boolean));
       if (next !== this.sessions) {
         this.sessions = next;
         await fs.writeFile(`${data}/sessions.json`, JSON.stringify(next));
@@ -136,12 +136,21 @@ import {{ noteSessions, noteClaude, closedRows, onScreen }} from "./closed.js";
     });
   }
 
-  closedList(k) {
-    if (!this.closed.length) return [];
+  /** A parked chat opens its own chat tab again (the view reattaches to the running host). */
+  openParked(c) {
+    const space = spaces().find((s) => s.name === c.space)?.id ?? focused()?.space;
+    run("tab.new", { ...(space ? { space } : {}), name: c.title, mod: "chat", props: c.chat });
+    if (space) run("space.select", { id: space });
+    showWork();
+  }
+
+  closedList(k, rows) {
+    const closed = [...parkedChats(terminals() ?? [], new Set(rows.map((r) => r.address))), ...this.closed];
+    if (!closed.length) return [];
     const now = Date.now();
     return [
-      SectionHeader("Closed", { count: this.closed.length }),
-      ...this.closed.map((c) =>
+      SectionHeader("Closed", { count: closed.length }),
+      ...closed.map((c) =>
         h_flex()
           .id(`closed-${c.tab}`)
           .h(30)
@@ -151,12 +160,18 @@ import {{ noteSessions, noteClaude, closedRows, onScreen }} from "./closed.js";
           .rounded(RADIUS.md)
           .cursor_pointer()
           .hover((s) => s.bg(k.accent))
-          .tooltip(`Reopen ${c.title} · ${c.space}`)
-          .on_click((_e, cx) => this.reopenClosed(cx, c.tab))
+          .tooltip(c.chat ? `Open ${c.title} again · still running` : `Reopen ${c.title} · ${c.space}`)
+          .on_click((_e, cx) => {
+            if (c.chat) return this.openParked(c);
+            // Gone from the list at once: a second click would toggle reopen-tab shut halfway.
+            this.closed = this.closed.filter((x) => x.tab !== c.tab);
+            this.reopenClosed(cx, c.tab);
+            cx.notify();
+          })
           .child(h_flex().w(14).flex_none().justify_center().child(Icon("undo", { size: 12, color: k.dim })))
           .child(div().flex_1().min_w(0).truncate().text_size(TEXT.base).text_color(k.mutedFg).child(c.title))
           .child(div().max_w(84).truncate().text_size(TEXT.xs).text_color(k.dim).child(c.space))
-          .child(div().flex_none().text_size(TEXT.xs).text_color(k.dim).child(dur(now - c.closed))),
+          .child(div().flex_none().text_size(TEXT.xs).text_color(k.dim).child(c.chat ? "running" : dur(now - c.closed))),
       ),
       div().h(8),
     ];

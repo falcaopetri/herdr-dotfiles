@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { noteSessions, noteClaude, withSession, closedRows, onScreen } from "./closed.js";
+import { noteSessions, withSession, closedRows, parkedChats, onScreen } from "./closed.js";
 
 // The few plan.js functions closed.js takes, as reopen-tab has them for these records.
 const plan = {
@@ -13,12 +13,21 @@ const shell = ["/bin/zsh", "-lic", '"$@"; exec "$0" -li', "/bin/zsh"];
 const rec = (cmd, over = {}) => ({ address: "t1", created_ms: 5, cwd: "/w/demo", argv: [...shell, ...cmd], ...over });
 const saved = { t1: { session: "abcdef-123", created: 5 } };
 
-test("noteSessions keeps local ids and returns the same object when nothing is new", () => {
-  const text = JSON.stringify({ agents: { "app:t1": { session: "abcdef-123", created: 5 }, "w1-2": { session: "zzzzzz1", created: 1 }, "app:t2": { session: "no; rm", created: 1 } } });
-  const one = noteSessions({}, text);
+const live = (address, over = {}) => ({ address, state: "live", created_ms: 5, labels: {}, ...over });
+const resume = (session) => ({ "herdr.resume": JSON.stringify({ kind: "claude", session }) });
+
+test("noteSessions takes the label of a running local terminal, and keeps the object when nothing is new", () => {
+  const terminals = [live("t1", { labels: resume("abcdef-123") }), live("vps/t2", { labels: resume("abcdef-999") }), live("t3", { state: "finished", labels: resume("abcdef-777") })];
+  const one = noteSessions({}, terminals, "");
   assert.deepEqual(one, saved);
-  assert.equal(noteSessions(one, text), one);
-  assert.equal(noteSessions(one, "not json"), one);
+  assert.equal(noteSessions(one, terminals, "not json"), one);
+});
+
+test("the hub fills gaps for running terminals; it never puts an older Claude session back", () => {
+  const hub = (agent, session) => JSON.stringify({ agents: { "app:t1": { agent, session, created: 5 }, "app:t2": { agent, session, created: 5 } } });
+  assert.deepEqual(noteSessions({}, [live("t1")], hub("codex", "abcdef-123")), saved);
+  assert.equal(noteSessions(saved, [live("t1")], hub("claude", "older-session")), saved);
+  assert.deepEqual(noteSessions(saved, [live("t1", { labels: resume("newer-session") })], hub("claude", "older-session")).t1.session, "newer-session");
 });
 
 test("claude resumes its own session, without the first message or other session flags", () => {
@@ -30,11 +39,13 @@ test("claude resumes its own session, without the first message or other session
 
 test("codex and devin take their own resume form", () => {
   assert.deepEqual(withSession(rec(["codex"]), saved, plan).argv.slice(4), ["codex", "resume", "abcdef-123"]);
+  assert.deepEqual(withSession(rec(["codex", "resume", "--last", "--full-auto"]), saved, plan).argv.slice(4), ["codex", "resume", "abcdef-123", "--full-auto"]);
+  assert.deepEqual(withSession(rec(["codex", "resume", "0e932e79-b171-49fd-b04d-50a44af21fdc"]), saved, plan).argv.slice(4), ["codex", "resume", "abcdef-123"]);
   assert.deepEqual(withSession(rec(["devin"]), saved, plan).argv.slice(4), ["devin", "-r", "abcdef-123"]);
 });
 
 test("left alone: another terminal at the same address, a shell, a chat host, no saved session", () => {
-  for (const r of [rec(["claude"], { created_ms: 6 }), rec(["vim"]), rec(["x", "serve"]), rec(["claude"], { address: "t9" })]) assert.equal(withSession(r, saved, plan), r);
+  for (const r of [rec(["claude", "-p", "one shot"]), rec(["claude"], { created_ms: 6 }), rec(["vim"]), rec(["x", "serve"]), rec(["claude"], { address: "t9" })]) assert.equal(withSession(r, saved, plan), r);
 });
 
 test("closedRows lists only tabs that held an agent", () => {
@@ -57,9 +68,17 @@ test("onScreen: the focused terminal, or a chat pane's host", () => {
   assert.equal(onScreen(null, panes, terminals).size, 0);
 });
 
-test("noteClaude maps a claude session to the terminal whose shell it runs under", () => {
-  const live = [{ address: "t1", pid: 100, created_ms: 5 }, { address: "t2", pid: 200, created_ms: 7 }];
-  assert.deepEqual(noteClaude({}, "101 100 abcdef-123\n999 1 zzzzzz-999\n", live), saved);
-  assert.deepEqual(noteClaude({}, "200 1 abcdef-456", live), { t2: { session: "abcdef-456", created: 7 } });
-  assert.equal(noteClaude(saved, "101 100 abcdef-123", live), saved);
+
+test("noteSessions takes Claude's own session files, matched by the shell's pid", () => {
+  const terminals = [live("t1"), live("t2", { created_ms: 7 })];
+  const pids = [{ address: "t1", pid: 100, created_ms: 5 }, { address: "t2", pid: 200, created_ms: 7 }];
+  assert.deepEqual(noteSessions({}, terminals, "", "101 100 abcdef-123\n999 1 zzzzzz-999", pids), saved);
+  assert.deepEqual(noteSessions({}, terminals, "", "200 1 abcdef-456", pids), { t2: { session: "abcdef-456", created: 7 } });
+});
+
+test("parkedChats: a running chat host with no tab, not one in a tab, a task's or already drawn", () => {
+  const labels = { "herdr-chat.role": "host", "herdr-chat.chat": "c-1", where: "demo / chatty" };
+  const host = (address, over = {}) => live(address, { labels: { ...labels, ...over }, argv: ["x", "--cwd", "/w", "--provider", "claude"] });
+  const terminals = [host("t1"), host("t2", { "herdr.tab": "tb1" }), host("t3", { "shepherdr.task": "x" }), host("t4")];
+  assert.deepEqual(parkedChats(terminals, new Set(["t4"])), [{ tab: "chat-c-1", title: "chatty", space: "demo", chat: { chat: "c-1", provider: "claude", cwd: "/w" } }]);
 });
