@@ -11,7 +11,7 @@ Status:
 - **PR?**: a patch that is generic enough to offer upstream.
 - **mine**: my own mod or a key in `keys.json`, nothing upstream to track.
 
-Last reviewed against: herdr-chat 0.7.0+ (fork branch `mine` at `d568835`, on ChmaraX `c9dda7d`), agent-sidebar `22406a8`, file-editor and editor-links (powertools `5550605e`, Apache-2.0, `sources.tsv`), file-explorer (same), preview-plus `06f1555`, better-search `35425e6`, Shepherdr `68be781` (2026-11-28), pele 1.13.0 (`pele.pin`).
+Last reviewed against: herdr-chat 0.7.0+ (fork branch `mine` at `d568835`, on ChmaraX `c9dda7d`), agent-sidebar `22406a8`, file-editor and editor-links (powertools `5550605e`, Apache-2.0, `sources.tsv`), file-explorer (same), herdr-sessions `4a7e8c0`, preview-plus `06f1555`, better-search `35425e6`, Shepherdr `68be781` (2026-11-28), pele 1.13.0 (`pele.pin`).
 
 HD-29 (2026-12-11): the agent-sidebar pin 22406a8 has upstream's ⌥1–9 and hidden-label fixes (#1, #2), so the `herdr.task` patch and the `patch-launcher-keys.py` reference are gone. Drafts for the rest: `.scratch/upstream/drafts.md` (not posted).
 
@@ -39,6 +39,17 @@ HD-29 (2026-12-11): the agent-sidebar pin 22406a8 has upstream's ⌥1–9 and hi
 | Optional name when starting an agent from the launcher | falta | ticket 07 | |
 | `cmd+w` on a chat (Claude, Devin) only closes the tab: the session keeps running, its row stays and a click brings it back; the row's x ends it (archives Devin); `cmd+shift+t` continues it (un-archives Devin) | fork + patch | a commit of `mine` (the host parks instead of exiting, `host/panewatch.ts`; `main.js`), plus `chat-keepalive/patch-sidebar.py` and `patch-reopen.py` for agent-sidebar and reopen-tab (ticket 16). Verified with the old loader hook; the commit itself is not yet run in the window | upstream keeps the host alive when its pane leaves (a setting), and `terminal.park` is how it closes the tab; asked upstream: ChmaraX/herdr-chat#82 |
 | `cmd+w` keeps the session's row in the sidebar, with no blink of a few seconds | patch | `agent-sidebar/patch-putaway.py` + `put-away.js` (after `patch-sidebar.py`) | upstream does not hold back a session that was just parked |
+
+## Finding old sessions (`cmd+shift+h`, ticket 58)
+
+| I want | Status | Delivered by | Goes away when |
+|---|---|---|---|
+| Find any past session by title, folder or branch | patch | `sessions` (cunderw/herdr-sessions, `sources.tsv`) + `sessions/patch.py` | |
+| Devin sessions in the same list, opened the same way | patch | `sessions/patch.py`, `local.js` | upstream reads Devin (**PR?** a Devin source) |
+| "Recently closed" chats on top, latest closed first | patch | `sessions/patch.py` (also notes the close in herdr-chat's `chat`) | never (needs herdr-chat) |
+| Enter opens a chat tab, not a terminal | patch | `sessions/patch.py` | never |
+| Scripted and test runs stay out of the list | patch | `sessions/closed.js` | |
+| Search what was said (content), Devin included | falta | ticket 58 phase 2; upstream's `/text` covers Claude, Codex, pi | |
 
 ## Chat (herdr-chat, my fork, branch `mine`)
 

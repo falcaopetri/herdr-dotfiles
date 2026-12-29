@@ -76,6 +76,11 @@ if [[ ${1:-} != --quick ]]; then
     COCKPIT="${COCKPIT_SRC:-$HOME/.claude/plugins/marketplaces/cockpit}/app/mods/cockpit"; [[ -d "$COCKPIT" ]] || COCKPIT="$APP_LIVE/mods/cockpit"
     [[ -d "$COCKPIT" ]] && cp -R "$COCKPIT" "$TMP/mods/cockpit"
     [[ -d "$APP_LIVE/mods/reopen-tab" ]] && cp -R "$APP_LIVE/mods/reopen-tab" "$TMP/mods/reopen-tab"
+    # sessions, clean from its cached tarball (not from the live app, which may carry the patch).
+    read -r _ srepo spath ssha _ < <(grep '^sessions[[:space:]]' "$HERE/sources.tsv")
+    STB="${HERDR_DOTFILES_CACHE:-$HOME/.cache/herdr-dotfiles}/${srepo//\//_}-$ssha.tar.gz"
+    if [[ -s $STB ]]; then mkdir -p "$TMP/x" && tar -xzf "$STB" -C "$TMP/x" --strip-components=1 && cp -R "$TMP/x/$spath" "$TMP/mods/sessions"
+    else echo "note: sessions not replayed (no $STB: ./install.sh --fetch)"; fi
     # The layouts cockpit-tasks is built from, when this machine has them.
     mkdir -p "$TMP/layouts"; for f in layouts/cockpit.json layouts/shepherdr.json keys.json; do [[ -f "$APP_LIVE/$f" ]] && cp "$APP_LIVE/$f" "$TMP/$f"; done
     APP="$TMP"; HERDR_CHAT=1; backup() { :; }
@@ -91,7 +96,7 @@ if [[ ${1:-} != --quick ]]; then
     done
     for f in "$TMP"/mods/chat/*.js; do node --check "$f" 2>&1 || bad "node --check ${f#$TMP/}"; done
     herdr-app check "$TMP/mods/chat" || bad "herdr-app check on the patched chat"
-    for m in cockpit reopen-tab; do
+    for m in cockpit reopen-tab sessions; do
       [[ -d "$TMP/mods/$m" ]] || continue
       for f in "$TMP/mods/$m"/*.js; do node --check "$f" 2>&1 || bad "node --check ${f#$TMP/}"; done
       herdr-app check "$TMP/mods/$m" || bad "herdr-app check on the patched $m"
@@ -135,7 +140,7 @@ if [[ ${1:-} = --against-pins ]]; then
     else diff -rq "$PT/mods.r1" "$PT/mods" >/dev/null || bad "round 2 changed files: a patch is not idempotent"; fi
   done
   for f in "$PT"/mods/*/*.js; do node --check "$f" 2>&1 || bad "node --check ${f#$PT/}"; done
-  for m in chat agent-sidebar tabs-tasks new-menu-tasks reopen-tab file-editor tmux-prefix tasks; do
+  for m in chat sessions agent-sidebar tabs-tasks new-menu-tasks reopen-tab file-editor tmux-prefix tasks; do
     [[ -d "$PT/mods/$m" ]] && { herdr-app check "$PT/mods/$m" >/dev/null 2>&1 || { herdr-app check "$PT/mods/$m" 2>&1 | grep -v WARN | tail -5; bad "herdr-app check $m (pinned)"; }; }
   done
 fi
