@@ -485,7 +485,9 @@ export default class HuddlePanel extends View {
   /** @param {string} terminal @param {string} message */
   async deliverText(terminal, message) {
     // Verify that the agent is still running so a shell cannot receive the text as a command.
-    if (!agents().some((a) => a.address === terminal)) throw new Error("O agente não está mais rodando neste terminal.");
+    // A herdr-chat host takes what is typed as a chat message, also one with no tab (agents() lists only those in one).
+    const chatHost = terminals().some((t) => t.address === terminal && t.state === "live" && t.labels?.["herdr-chat.chat"]);
+    if (!chatHost && !agents().some((a) => a.address === terminal)) throw new Error("O agente não está mais rodando neste terminal.");
     const sent = await hc(["send", terminal, message]);
     if (sent.code !== 0) throw new Error(sent.stderr || "hc send failed");
   }
@@ -542,8 +544,10 @@ export default class HuddlePanel extends View {
     if (!config.enabled || config.open === "none" || config.open === "pane") return;
     if (this.syncedTab !== this.tab) { this.syncedTab = this.tab; this.openedFor = new Set(); }
     const here = this.onScreen();
-    const pending = here.filter((e) => e.status === "pending").map((e) => e.key + "@" + (e.askedAt ?? e.createdAt));
-    const busy = here.some((e) => this.visible(e) && !e.kept);
+    // A card asked back is a new round, so it opens the panel again.
+    const pending = here.filter((e) => e.status === "pending").map((e) => e.key + "@" + e.createdAt);
+    // With All tabs the panel stays while any card waits, not only one of the tab on screen.
+    const busy = this.displayed().some((e) => this.visible(e) && !e.kept);
     if (pending.some((k) => !this.openedFor.has(k))) {
       const opened = await this.withSidebarLock(() => this.openSidebar(cx), cx);
       // Mark the sidebar open once it displays Huddle. Otherwise, retry shortly.
@@ -841,8 +845,10 @@ export default class HuddlePanel extends View {
   /** @param {string} terminal @param {string | null} [fallback] @returns {string} */
   agentName(terminal, fallback) {
     const agent = agents().find((a) => a.address === terminal);
-    // The chat's name: herdr-chat sets it as its terminal's title.
-    return agent?.pane_name || agent?.title || panes().find((p) => p.terminal === terminal)?.title || agent?.program?.name || fallback || "Agente";
+    // The chat's name as the sidebar has it: a rename, else its goal (herdr-chat labels its terminal), else the
+    // conversation's title, which herdr-chat sets as the terminal's title.
+    const goal = terminals().find((t) => t.address === terminal)?.labels?.["herdr-chat.goal"];
+    return agent?.pane_name || goal || agent?.title || panes().find((p) => p.terminal === terminal)?.title || agent?.program?.name || fallback || "Agente";
   }
 
   /** @param {Entry} entry @param {Component} c @param {EvalContext} ctx @param {Cx} cx */
@@ -1451,7 +1457,7 @@ export default class HuddlePanel extends View {
   renderEntry(entry, t, active = false) {
     const agent = agents().find((a) => a.address === entry.terminal);
     const who = this.agentName(entry.terminal, entry.agent);
-    const where = agent ? agent.space_name : entry.terminal;
+    const where = agent ? agent.space_name : entry.card ? "" : entry.terminal;
     const programIcon = agent?.program?.icon;
     const sent = entry.status !== "pending";
     const id = "huddle-" + entry.key.replace(/[^A-Za-z0-9_-]/g, "_");
