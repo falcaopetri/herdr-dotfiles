@@ -82,7 +82,9 @@ MAIN_JS = [
      'import * as data from "./sessions.js";\n// %s\n'
      'import { archived, chatRegistry, chatTabs, ledger, openChat } from "./local.js";\n'
      'import { CHAT_PROVIDERS, RECENT, withRecent } from "./closed.js";\n' % MARK),
-    ('const AGENT_ICON = { claude:', 'const AGENT_ICON = { devin: "icons/devin.svg", claude:'),
+    # A bitmap icon (my-icons/devin.png) draws nothing with `.size()` alone: give it a width and a height.
+    (": image(icon);\n    if (!p?.tile) return glyph.size(size)", ": image(icon).w(size).h(size);\n    if (!p?.tile) return glyph.size(size)"),
+    ("      .child(glyph.size(Math.round(size * 0.8)));\n", "      .child(glyph.w(Math.round(size * 0.8)).h(Math.round(size * 0.8)));\n"),
     ("    this.liveIds = {};\n    this.previews = {};\n",
      "    this.liveIds = {};\n    this.recent = 0;   // how many of the first rows are \"Recently closed\"\n"
      "    this.archived = new Set();\n    this.previews = {};\n"),

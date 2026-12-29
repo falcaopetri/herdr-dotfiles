@@ -1,7 +1,7 @@
 // My patch's side of the sessions mod that talks to Herdr: Devin's sessions (its CLI's sessions.db), herdr-chat's chat
 // registry, the closed-chats ledger, and opening a session as a chat tab. The rules are in closed.js.
 import { appHome, exec, home, notify, run, shared, spaces, terminals } from "herdr";
-import { chatPlan, KEY } from "./closed.js";
+import { chatPlan, KEY, tempFolder } from "./closed.js";
 
 const DB = () => `${home()}/.local/share/devin/cli/sessions.db`;
 const quote = (s) => `'${String(s).replace(/'/g, "''")}'`;
@@ -23,7 +23,7 @@ export async function devinSessions(old, { clean, short }) {
   const said = {};
   for (let i = 0; i < stale.length; i += 100) {
     const ids = stale.slice(i, i + 100).map((s) => quote(s.id)).join(",");
-    for (const r of await query(`select m.session_id as id, count(*) as turns, substr(json_extract(m.chat_message,'$.content'),1,240) as prompt, min(m.row_id) from message_nodes m where m.session_id in (${ids}) and ${INPUT} group by m.session_id`)) said[r.id] = r;
+    for (const r of await query(`select m.session_id as id, count(distinct json_extract(m.chat_message,'$.content')) as turns, substr(json_extract(m.chat_message,'$.content'),1,240) as prompt, min(m.row_id) from message_nodes m where m.session_id in (${ids}) and ${INPUT} group by m.session_id`)) said[r.id] = r;
   }
   return list.map((s) => {
     const path = `devin:${s.id}`;
@@ -35,7 +35,8 @@ export async function devinSessions(old, { clean, short }) {
     return {
       agent: "devin", id: s.id, path, mtime: s.t * 1000, size: 0, cwd: s.cwd, branch: null, title,
       prompt: first ? first.text.replace(/\s+/g, " ").trim() : "", short: first ? short(first.text) : "",
-      turns: u?.turns ?? 0, hidden: !u,
+      // A run in a temporary folder is a test or a script: hidden unless it is a chat's (closed.js, headless).
+      turns: u?.turns ?? 0, hidden: !u, sdk: tempFolder(s.cwd), replied: true,
     };
   });
 }
@@ -57,6 +58,7 @@ export async function devinPreview(s) {
     const who = r.role === "user" ? "you" : "agent", text = String(r.text ?? "").trim();
     if (!text) continue;
     const last = out[out.length - 1];
+    if (last?.who === who && last.text === text) continue; // Devin stores a retried message again
     if (who === "agent" && last?.who === "agent") last.text = text;
     else out.push({ who, text });
   }
