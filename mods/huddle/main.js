@@ -539,6 +539,8 @@ export default class HuddlePanel extends View {
    * @param {AsyncCx} cx
    */
   async syncOnce(cx) {
+    // The watcher follows the scope picked in the visible panel.
+    if (this.watch) { try { this.scope = localStorage.getItem(SCOPE_KEY) === "tab" ? "tab" : "all"; } catch { /* Keep it */ } }
     const config = await this.readConfig();
     this.commentChip = config.commentChip && config.enabled;
     if (!config.enabled || config.open === "none" || config.open === "pane") return;
