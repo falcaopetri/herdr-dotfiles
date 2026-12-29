@@ -4,8 +4,9 @@
 `patch.py` (ticket 58, phase 1): a popup over every Claude Code, Devin, Codex and pi session, newest first, filtered by title,
 first prompt, folder or branch. Needs herdr-chat (`apply.sh`).
 
-- **Recently closed** on top (8 with nothing typed): chat tabs, latest closed first. The chat mod notes a closed tab in the app's
-  shared state (`sessions.closed`, 200 at most) and takes it out when the chat opens again. Only chats closed after the install;
+- **Recently closed** on top (8 with nothing typed): chat tabs, latest closed first. The chat mod notes the chats on screen in the app's
+  shared state (`sessions.open`) and, when a tab goes, the chat in `sessions.closed` (200 at most; taken out when it opens
+  again). `close()` isn't called for a tab not on screen, so the other chat views and the popup look for gone tabs (`track.js`). Only chats closed after the install;
   agents in plain terminal tabs are not noted.
 - **Enter** opens a chat tab (Shift+Enter a split). A chat already on screen is selected; a session that had a chat gets the same
   chat id back (its cards stay). Opening an archived Devin session un-archives it (`devin-archive --undo`). Sessions running in a

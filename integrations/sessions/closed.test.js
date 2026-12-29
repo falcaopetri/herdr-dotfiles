@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addClosed, chatPlan, dropChat, headless, withRecent, KEEP } from "./closed.js";
+import { addClosed, chatPlan, dropChat, headless, noteOpen, sweep, withRecent, KEEP } from "./closed.js";
 
 const claude = (id, extra = {}) => ({ agent: "claude", id, path: `/h/.claude/projects/p/${id}.jsonl`, cwd: "/w", ...extra });
 const devin = (id) => ({ agent: "devin", id, path: `devin:${id}`, cwd: "/w" });
@@ -48,4 +48,14 @@ test("chat plan: select the open tab, else reuse its chat, else a new one on the
   assert.deepEqual(chatPlan(s, [], new Map(), "c-1"), { chat: "c-1", session: "puck" });
   const c = claude("y");
   assert.deepEqual(chatPlan(c, chats, new Map(), "c-2"), { chat: "c-2", session: c.path });
+});
+
+test("a chat whose tab is gone is noted as closed, even without its view's close()", () => {
+  const n = noteOpen({}, [{ chat: "a", session: "s", closed: 1 }], { chat: "a", tab: "t1", provider: "claude", session: "s" });
+  assert.deepEqual(n.ledger, []);
+  assert.equal(noteOpen(n.open, n.ledger, { chat: "a", tab: "t1", session: "s" }), null);
+  assert.equal(sweep(n.open, new Set(["t1"]), [], 5), null);
+  const s = sweep(n.open, new Set(["t2"]), [], 5);
+  assert.deepEqual([s.open, s.ledger.map((r) => [r.chat, r.session, r.closed])], [{}, [["a", "s", 5]]]);
+  assert.equal(sweep(n.open, new Set(), [{ chat: "a", session: "s", closed: 3 }], 5).ledger[0].closed, 3);
 });

@@ -4,7 +4,7 @@
  - headless runs are hidden (closed.js: headless);
  - a "Recently closed" section on top, latest closed chat tab first;
  - Enter opens the session as a herdr-chat chat tab (Shift+Enter a split), not a terminal.
-And in herdr-chat's chat mod: a closed chat tab is noted in shared("sessions.closed"), and taken out when it opens again.
+And in herdr-chat's chat mod: the chats on screen are noted, so a closed tab lands in shared("sessions.closed") (track.js).
 closed.js (pure) and local.js are copied into the mods; the rest is exact anchored edits. Idempotent; an anchor that is gone
 changes nothing (fix it after a pin bump).
 Usage: patch.py <app home>"""
@@ -77,10 +77,18 @@ SESSIONS_JS = [
      '    if (i % 10 === 9) await exec("true");\n    out.push(fn(x));\n  }\n  return out;\n}\n\nasync function indexClaude(files) {\n'),
 ]
 
+SESSIONS_JS += [
+    # A herdr-chat host's argv names its session (`--session`): it is a chat, not an agent in a terminal to focus.
+    ('  const local = agents().filter((a) => !a.address.includes("/"));\n',
+     '  const local = agents().filter((a) => !a.address.includes("/") && byAddress[a.address]?.labels?.["herdr-chat.role"] !== "host");\n'),
+    ("  return Object.values(found)\n    .map((s) => finish(s, names[s.id] ?? null, s.source && s.source !== \"user\"));\n",
+     "  return inTurns(Object.values(found), (s) => finish(s, names[s.id] ?? null, s.source && s.source !== \"user\"));\n"),
+]
+
 MAIN_JS = [
     ('import * as data from "./sessions.js";\n',
      'import * as data from "./sessions.js";\n// %s\n'
-     'import { archived, chatRegistry, chatTabs, ledger, openChat } from "./local.js";\n'
+     'import { archived, chatRegistry, chatTabs, ledger, openChat } from "./local.js";\nimport { sweepClosed } from "./track.js";\n'
      'import { CHAT_PROVIDERS, RECENT, withRecent } from "./closed.js";\n' % MARK),
     # A bitmap icon (my-icons/devin.png) draws nothing with `.size()` alone: give it a width and a height.
     (": image(icon);\n    if (!p?.tile) return glyph.size(size)", ": image(icon).w(size).h(size);\n    if (!p?.tile) return glyph.size(size)"),
@@ -89,6 +97,7 @@ MAIN_JS = [
      "    this.liveIds = {};\n    this.recent = 0;   // how many of the first rows are \"Recently closed\"\n"
      "    this.archived = new Set();\n    this.previews = {};\n"),
     ("        const cache = await data.cached();\n        if (cache) { this.all = data.visible(cache.sessions); this.update(cx); }\n",
+     "        sweepClosed();\n"
      "        const cache = await data.cached();\n"
      "        const refs = (await chatRegistry()).map((c) => c.sessionFile).filter(Boolean);\n"
      "        if (cache) { this.all = data.visible(cache.sessions, refs); this.update(cx); }\n"
@@ -139,27 +148,28 @@ CHAT_JS = [
      "    this.peekMode = Boolean(p.peek);\n"
      "    // %s: this chat is open, so it is not a closed one.\n"
      "    if (!this.sub && (shared(CLOSED) ?? []).some((r) => r.chat === this.chat)) setShared(CLOSED, dropChat(shared(CLOSED), this.chat));\n" % MARK),
+    ("    cx.timer.every(400, (cx) => this.tick(cx));\n",
+     "    cx.timer.every(400, (cx) => this.tick(cx));\n"
+     "    // %s: what is on screen, and what left it (also from another tab, where close() isn't called).\n"
+     "    if (!this.sub && !this.peekMode) cx.timer.every(1000, () => trackChat({ chat: this.chat, tab: this.findPlace()?.tab, provider: this.providerId(), session: this.store.state.sessionFile, cwd: this.cwd }));\n" % MARK),
     ("    owners.delete(this.uid);\n",
      "    owners.delete(this.uid);\n"
-     "    // %s: the sessions mod's \"Recently closed\".\n"
+     "    // %s: the sessions mod's \"Recently closed\", at once.\n"
      "    if (!this.sub && !this.peekMode) setShared(CLOSED, addClosed(shared(CLOSED), { chat: this.chat, provider: this.providerId(), session: this.store?.state.sessionFile, cwd: this.cwd }, Date.now()));\n" % MARK),
 ]
 
-done = []
+# Both mods are worked out before either is written: a lost anchor changes nothing.
+todo = []
 if (mod / "main.js").exists() and MARK not in (mod / "main.js").read_text():
-    s, m = edit(mod / "sessions.js", SESSIONS_JS), edit(mod / "main.js", MAIN_JS)
-    (mod / "sessions.js").write_text(s)
-    (mod / "closed.js").write_text((here / "closed.js").read_text())
-    (mod / "local.js").write_text((here / "local.js").read_text())
-    (mod / "main.js").write_text(m)
-    done.append("sessions")
+    todo.append(("sessions", mod, {"sessions.js": edit(mod / "sessions.js", SESSIONS_JS), "main.js": edit(mod / "main.js", MAIN_JS)}, ("closed.js", "local.js", "track.js")))
 if (chat / "main.js").exists() and (mod / "main.js").exists() and MARK not in (chat / "main.js").read_text():
-    c = edit(chat / "main.js", CHAT_JS)
-    head = '// %s\nimport { KEY as CLOSED, addClosed, dropChat } from "./closed-sessions.js";\n' % MARK
-    lines = c.split("\n")
+    lines = edit(chat / "main.js", CHAT_JS).split("\n")
     last = max(i for i, line in enumerate(lines) if line.startswith("import "))
-    lines.insert(last + 1, head.rstrip("\n"))
-    (chat / "closed-sessions.js").write_text((here / "closed.js").read_text())
-    (chat / "main.js").write_text("\n".join(lines))
-    done.append("chat")
-print("sessions: patched %s" % ", ".join(done) if done else "sessions: already patched (or not installed)")
+    lines[last + 1:last + 1] = ["// %s" % MARK, 'import { KEY as CLOSED, addClosed, dropChat } from "./closed.js";', 'import { trackChat } from "./track.js";']
+    todo.append(("chat", chat, {"main.js": "\n".join(lines)}, ("closed.js", "track.js")))
+for name, folder, files, copies in todo:
+    for copy in copies:
+        (folder / copy).write_text((here / copy).read_text())
+    for file, text in files.items():
+        (folder / file).write_text(text)
+print("sessions: patched %s" % ", ".join(n for n, *_ in todo) if todo else "sessions: already patched (or not installed)")

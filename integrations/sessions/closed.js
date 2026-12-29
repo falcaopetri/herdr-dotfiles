@@ -2,6 +2,7 @@
 // (closed.js) and, for the ledger, into herdr-chat's chat mod (closed-sessions.js).
 
 export const KEY = "sessions.closed"; // shared (persisted): closed chat tabs, newest first
+export const OPEN = "sessions.open"; // shared (persisted): chat id -> {tab, provider, session, cwd}, the chats on screen
 export const KEEP = 200;
 export const RECENT = 8; // rows of "Recently closed" when nothing is typed
 
@@ -13,6 +14,29 @@ export function addClosed(list, { chat, provider, session, cwd }, now) {
 
 /** The ledger without this chat: it is open again. */
 export const dropChat = (list, chat) => (list ?? []).filter((r) => r.chat !== chat);
+
+/** `open` with this chat's tab and session, out of the closed ones; null when nothing changes. */
+export function noteOpen(open, ledger, { chat, tab, provider, session, cwd }) {
+  if (!chat || !tab || !session) return null;
+  const was = open?.[chat];
+  const closed = (ledger ?? []).some((r) => r.chat === chat);
+  if (!closed && was && was.tab === tab && was.session === session) return null;
+  return { open: { ...open, [chat]: { tab, provider, session, cwd } }, ledger: dropChat(ledger, chat) };
+}
+
+/** The chats of `open` whose tab is gone, moved to the closed ones; null when none is. */
+export function sweep(open, tabs, ledger, now) {
+  const gone = Object.entries(open ?? {}).filter(([, e]) => !tabs.has(e.tab));
+  if (!gone.length) return null;
+  const left = { ...open };
+  let next = ledger ?? [];
+  for (const [chat, e] of gone) {
+    delete left[chat];
+    // close() may have noted it already, at the exact moment.
+    if (!next.some((r) => r.chat === chat)) next = addClosed(next, { chat, ...e }, now);
+  }
+  return { open: left, ledger: next };
+}
 
 const base = (p) => String(p).replace(/^.*\//, "");
 

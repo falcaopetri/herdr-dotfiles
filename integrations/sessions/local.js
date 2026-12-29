@@ -9,7 +9,10 @@ const quote = (s) => `'${String(s).replace(/'/g, "''")}'`;
 const INPUT = "json_extract(m.chat_message,'$.role')='user' and json_extract(m.chat_message,'$.metadata.is_user_input')=1";
 
 async function query(sql) {
-  const r = await exec("sqlite3", ["-readonly", "-json", DB(), sql]);
+  let r = await exec("sqlite3", ["-readonly", "-json", DB(), sql]);
+  // With no Devin running the database has no -wal/-shm files, and a read-only connection can't create them. Then there is
+  // nothing outside the file either, so it can be read as immutable.
+  if (r.code !== 0 && (await exec("test", ["-e", `${DB()}-wal`])).code !== 0) r = await exec("sqlite3", ["-json", `file:${encodeURI(DB())}?immutable=1`, sql]);
   if (r.code !== 0) throw new Error(r.stderr.trim() || "sqlite3 failed");
   return r.stdout.trim() ? JSON.parse(r.stdout) : [];
 }
@@ -95,7 +98,7 @@ export function chatTabs() {
 
 export const ledger = () => shared(KEY) ?? [];
 
-// place: "tab" or "right". Returns false when nothing could be done.
+// place: "tab" or "right".
 export async function openChat(s, name, place) {
   const plan = chatPlan(s, await chatRegistry(), chatTabs(), `c-${Math.random().toString(16).slice(2, 10).padEnd(8, "0")}`);
   if (plan.tab) { run("tab.select", { id: plan.tab }); return; }
