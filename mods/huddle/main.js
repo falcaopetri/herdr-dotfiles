@@ -7,6 +7,9 @@
 //                      with the All Tabs scope), with one subtab per agent. It opens when a question
 //                      arrives in the tab on screen and restores the sidebar after the answer. It sets
 //                      the Dock badge and plays a sound for each new question.
+// props { quiet }      the sidebar block of this repo's layouts: it only shows the cards. Herdr starts a copy the first time
+//                      its block shows, so the props { role: "watch" } copy (a 0px block, always shown) is the one that
+//                      opens the sidebar, sets the badge and plays the sound.
 // props { example }    displays mods/huddle/examples/<example>.json without writing files
 //
 // A question the agent detached from (envelope.deliver === "terminal") is answered by whichever
@@ -28,7 +31,7 @@ import { Surface, buildAction, callFunction, evaluate, failedChecks, replyBody, 
 import { Controls, prepare, renderSurface, invalidInputs, commentsOf, button, icon, choicesFor, chooseOption } from "./render.js";
 import { keyCommand, moveActive, hintKey } from "./keys.js";
 import { EXAMPLES } from "./examples/index.js";
-import { deliveryText, hasObscuredField, historyRecord, newestFirst, readRecord, recentLine, RECENT_LIMIT } from "./answers.js";
+import { cardReply, deliveryText, hasObscuredField, historyRecord, newestFirst, readRecord, recentLine, RECENT_LIMIT } from "./answers.js";
 
 /** @typedef {import("./types").Entry} Entry */
 /** @typedef {import("./types").Host} Host */
@@ -78,7 +81,7 @@ const commentOf = (entry) => String(evaluate({ "@path": "/comment" }, { surface:
 const HEARTBEAT_MS = 20000;
 const CLOSE_AFTER_MS = 1600;
 /** The panel name matches the sidebar tab title in mod.json. */
-const PANEL_NAME = "Huddle";
+const PANEL_NAME = "Espera você";
 const TICK_MS = 600;
 const SIDEBAR_BEAT_MS = 5000;
 /** Wait after turning the keyboard mode on, so the root is drawn with track_focus before it gets the focus. */
@@ -96,7 +99,7 @@ const SCOPE_KEY = "huddle.scope";
 /** A pending question. An info card never waits for an answer. @param {Entry} e */
 const asking = (e) => e.status === "pending" && e.kind !== "info";
 /** Open cards first, then by arrival. @param {Entry} a @param {Entry} b */
-const byAge = (a, b) => (a.status === b.status ? (a.createdAt ?? 0) - (b.createdAt ?? 0) : a.status === "pending" ? -1 : 1);
+const byAge = (a, b) => (a.status === b.status ? (a.askedAt ?? a.createdAt ?? 0) - (b.askedAt ?? b.createdAt ?? 0) : a.status === "pending" ? -1 : 1);
 
 /** One record of each kind, drawn by herdr-app check so the Recent list is exercised. @type {HistoryRecord[]} */
 const SAMPLE_RECORDS = [
@@ -116,7 +119,9 @@ export default class HuddlePanel extends View {
     this.data = appHome().replace(/\\/g, "/") + "/data/huddle";
     this.base = this.data + "/terminals";
     this.role = typeof p.role === "string" ? p.role : null;
-    this.sidebar = !this.terminal && !p.example && !this.role && !checking();
+    this.watch = this.role === "watch";
+    this.quiet = p.quiet === true;
+    this.sidebar = !this.terminal && !p.example && (!this.role || this.watch) && !checking();
     if (this.role === "comment-chip") { this.chipTerminal = String(p.terminal ?? ""); this.chipSelection = JSON.stringify(p.selection ?? null); return; }
     /** @type {string | null} */
     this.tab = focused()?.tab ?? null;
@@ -140,8 +145,8 @@ export default class HuddlePanel extends View {
     this.handle = cx.focus_handle();
     this.scroll = ScrollHandle.new();
     /** The sidebar's scope: the tab on screen or every tab. @type {"tab" | "all"} */
-    this.scope = "tab";
-    if (this.sidebar) { try { if (localStorage.getItem(SCOPE_KEY) === "all") this.scope = "all"; } catch { /* No storage: the default scope */ } }
+    this.scope = "all";
+    if (this.sidebar) { try { if (localStorage.getItem(SCOPE_KEY) === "tab") this.scope = "tab"; } catch { /* No storage: the default scope */ } }
     /** The Recent list replaces the cards. */
     this.showRecent = false;
     /** @type {HistoryRecord[]} */
@@ -183,7 +188,7 @@ export default class HuddlePanel extends View {
     this.cxForCalls = null;
     this.syncing = false;
     this.resync = false;
-    this.commentChip = true;
+    this.commentChip = false;
     /** @type {Map<string, Entry>} */
     this.entries = new Map();
     /** @type {Set<string>} */
@@ -230,7 +235,7 @@ export default class HuddlePanel extends View {
       this.beat();
       cx.timer.every(HEARTBEAT_MS, () => this.beat());
     }
-    if (this.sidebar) {
+    if (this.sidebar && !this.quiet) {
       this.sidebarBeat();
       cx.timer.every(SIDEBAR_BEAT_MS, () => this.sidebarBeat());
     }
@@ -239,7 +244,9 @@ export default class HuddlePanel extends View {
     cx.spawn(async (cx) => {
       for (;;) {
         const command = await nextCommand();
-        if (command === "focus") this.enterKeyboard(cx);
+        if (command === "show" && this.watch) cx.spawn(async (cx) => { await this.withSidebarLock(() => this.openSidebar(cx), cx); });
+        else if (this.watch) continue;
+        else if (command === "focus") this.enterKeyboard(cx);
         else if (command === "scope" && this.sidebar) this.setScope(this.scope === "all" ? "tab" : "all", cx);
         else if (command === "recent") this.toggleRecent(cx);
       }
@@ -248,7 +255,7 @@ export default class HuddlePanel extends View {
 
   async close() {
     if (this.terminal && !props()?.example && !checking()) await fs.unlink(this.presencePath()).catch(() => {});
-    if (this.sidebar) await fs.unlink(this.data + "/sidebar.json").catch(() => {});
+    if (this.sidebar && !this.quiet) await fs.unlink(this.data + "/sidebar.json").catch(() => {});
     // Only the copy that put the number there takes it away. Known race on a reload: if the new copy sets its
     // number before this close runs, this null erases it, and it comes back only when the total changes.
     if (this.sidebar && this.badged) { try { setBadge(null); } catch {} this.badged = 0; }
@@ -315,7 +322,7 @@ export default class HuddlePanel extends View {
    * @param {AsyncCx} cx
    */
   tick(cx) {
-    if (this.sidebar) { this.watchSelection(); this.signal(); }
+    if (this.sidebar && !this.quiet) { this.watchSelection(); this.signal(); }
     const now = focused();
     if (this.keyboard) {
       let focus = false;
@@ -337,7 +344,7 @@ export default class HuddlePanel extends View {
     this.retryAt = null;
     this.signature = signature;
     cx.notify();
-    if (this.sidebar) cx.spawn(async (cx) => this.sync(cx));
+    if (this.sidebar && !this.quiet) cx.spawn(async (cx) => this.sync(cx));
   }
 
   /**
@@ -478,7 +485,7 @@ export default class HuddlePanel extends View {
   /** @param {string} terminal @param {string} message */
   async deliverText(terminal, message) {
     // Verify that the agent is still running so a shell cannot receive the text as a command.
-    if (!agents().some((a) => a.address === terminal)) throw new Error("The agent is no longer running in this terminal.");
+    if (!agents().some((a) => a.address === terminal)) throw new Error("O agente não está mais rodando neste terminal.");
     const sent = await hc(["send", terminal, message]);
     if (sent.code !== 0) throw new Error(sent.stderr || "hc send failed");
   }
@@ -535,7 +542,7 @@ export default class HuddlePanel extends View {
     if (!config.enabled || config.open === "none" || config.open === "pane") return;
     if (this.syncedTab !== this.tab) { this.syncedTab = this.tab; this.openedFor = new Set(); }
     const here = this.onScreen();
-    const pending = here.filter((e) => e.status === "pending").map((e) => e.key + "@" + e.createdAt);
+    const pending = here.filter((e) => e.status === "pending").map((e) => e.key + "@" + (e.askedAt ?? e.createdAt));
     const busy = here.some((e) => this.visible(e) && !e.kept);
     if (pending.some((k) => !this.openedFor.has(k))) {
       const opened = await this.withSidebarLock(() => this.openSidebar(cx), cx);
@@ -553,7 +560,7 @@ export default class HuddlePanel extends View {
     let raw = null;
     try { raw = JSON.parse((await readTextFile(this.data + "/config.json")) ?? "null"); } catch { raw = null; }
     const r = /** @type {Record<string, unknown>} */ (raw && typeof raw === "object" ? raw : {});
-    return { enabled: r.enabled !== false, open: typeof r.open === "string" ? r.open : "auto", closePanel: r.closePanel !== false, commentChip: r.commentChip !== false, history: r.history !== false, badge: r.badge !== false, sound: r.sound !== false };
+    return { enabled: r.enabled !== false, open: typeof r.open === "string" ? r.open : "auto", closePanel: r.closePanel !== false, commentChip: r.commentChip === true, history: r.history !== false, badge: r.badge !== false, sound: r.sound !== false };
   }
 
   /**
@@ -669,7 +676,7 @@ export default class HuddlePanel extends View {
     if (this.sidebar) {
       try { const config = await this.readConfig(); this.badge = config.badge; this.sound = config.sound; } catch { /* Keep the last settings */ }
       // Questions already waiting when the panel starts do not ring: only the ones that arrive later.
-      if (!this.loaded) { this.loaded = true; this.sounded = new Set(this.waiting().map((e) => e.key + "@" + e.createdAt)); }
+      if (!this.loaded) { this.loaded = true; this.sounded = new Set(this.waiting().map((e) => e.key + "@" + (e.askedAt ?? e.createdAt))); }
     }
     cx.notify();
   }
@@ -690,7 +697,7 @@ export default class HuddlePanel extends View {
     if (count !== this.badged) {
       try { setBadge(count ? String(count) : null); this.badged = count; } catch { /* The platform has no badge */ }
     }
-    const fresh = waiting.map((e) => e.key + "@" + e.createdAt).filter((k) => !this.sounded.has(k));
+    const fresh = waiting.map((e) => e.key + "@" + (e.askedAt ?? e.createdAt)).filter((k) => !this.sounded.has(k));
     for (const k of fresh) this.sounded.add(k);
     if (fresh.length && this.sound) { try { playSound("blocked"); } catch { /* No sound */ } }
   }
@@ -809,6 +816,8 @@ export default class HuddlePanel extends View {
     entry.kind = envelope.kind === "info" || envelope.kind === "comment" ? envelope.kind : "ask";
     entry.quick = Array.isArray(envelope.quick) ? envelope.quick : undefined;
     entry.deliver = envelope.deliver === "terminal";
+    entry.card = envelope.card;
+    entry.askedAt = envelope.askedAt;
     const messages = Array.isArray(envelope.messages) ? envelope.messages : [];
     if (messages.length > entry.applied) {
       for (const message of messages.slice(entry.applied)) {
@@ -826,18 +835,14 @@ export default class HuddlePanel extends View {
       prepare(entry, this.host);
     }
     if (envelope.answeredAt) { entry.status = "sent"; entry.kept = true; entry.sentAt = entry.sentAt ?? envelope.answeredAt; }
-    if (!example && entry.kind === "ask" && entry.status === "pending" && !this.notified.has(key + "@" + entry.createdAt)) {
-      this.notified.add(key + "@" + entry.createdAt);
-      const who = this.agentName(terminal, entry.agent);
-      notify({ title: who + " needs your input", body: entry.title ?? "There is a question in Huddle.", level: "info", timeout: 6000, action: { name: "agent.focus", args: { terminal } } });
-    }
     return key;
   }
 
   /** @param {string} terminal @param {string | null} [fallback] @returns {string} */
   agentName(terminal, fallback) {
     const agent = agents().find((a) => a.address === terminal);
-    return agent?.program?.name ?? panes().find((p) => p.terminal === terminal)?.program?.name ?? fallback ?? "The agent";
+    // The chat's name: herdr-chat sets it as its terminal's title.
+    return agent?.pane_name || agent?.title || panes().find((p) => p.terminal === terminal)?.title || agent?.program?.name || fallback || "Agente";
   }
 
   /** @param {Entry} entry @param {Component} c @param {EvalContext} ctx @param {Cx} cx */
@@ -958,6 +963,11 @@ export default class HuddlePanel extends View {
   send(entry, message, cx) {
     if (entry.kind === "comment") return this.sendComment(entry, message, cx);
     if (entry.kind === "info" && message.action.name === "herdr.dismiss") return this.closeInfo(entry, cx);
+    if (entry.card && message.action.name === "herdr.dismiss") {
+      const marks = this.data + "/dismissed";
+      cx.spawn(async () => { await fs.mkdir(marks, { recursive: true }); await fs.writeFile(marks + "/" + safe(entry.surfaceId), ""); });
+      return this.closeInfo(entry, cx);
+    }
     const closesCard = entry.kind !== "info" || message.action.name === "herdr.dismiss";
     if (closesCard) {
       entry.status = "sent";
@@ -981,7 +991,7 @@ export default class HuddlePanel extends View {
       } catch (error) {
         if (closesCard) entry.status = "pending";
         if (recorded) await fs.unlink(recorded).catch(() => {});
-        entry.errors.push("Could not save the response: " + describe(error));
+        entry.errors.push("Não deu para salvar a resposta: " + describe(error));
         cx.notify();
         return;
       }
@@ -1070,7 +1080,8 @@ export default class HuddlePanel extends View {
       const still = await readTextFile(first.path).catch(() => /** @type {string | null} */ (null));
       if (!again || again.createdAt !== entry.createdAt || again.deliver !== "terminal" || !still) return;
       const action = /** @type {ActionMessage} */ (first.message).action;
-      const text = deliveryText({ surfaceId: entry.surfaceId, title: again.title ?? null, quick: again.quick }, action, first.dataModel);
+      const reply = again.card ? cardReply(again.card, again.title ?? "", again.quick ?? [], action, first.dataModel) : null;
+      const text = reply?.text ?? deliveryText({ surfaceId: entry.surfaceId, title: again.title ?? null, quick: again.quick }, action, first.dataModel);
       try {
         await this.deliverText(entry.terminal, text);
       } catch (error) {
@@ -1078,11 +1089,14 @@ export default class HuddlePanel extends View {
         await fs.unlink(first.path).catch(() => {});
         await fs.unlink(this.data + "/history/" + first.at + "-" + safe(entry.surfaceId) + ".json").catch(() => {});
         this.reopen(entry);
-        entry.errors.push("Could not deliver the answer: " + describe(error));
+        entry.errors.push("Não deu para entregar a resposta: " + describe(error));
         return;
       }
-      await fs.unlink(file).catch(() => {});
       for (const f of found) await fs.unlink(f.path).catch(() => {});
+      if (!reply?.keep) { await fs.unlink(file).catch(() => {}); return; }
+      // Asked back: the same card waits again, as a new round so the field is empty.
+      const createdAt = Date.now();
+      await writeTextFile(file, JSON.stringify({ ...again, askedAt: again.askedAt ?? again.createdAt, createdAt, updatedAt: createdAt }), null);
     } finally {
       await fs.rmdir(turn).catch(() => {});
       this.turns.delete(turn);
@@ -1192,8 +1206,8 @@ export default class HuddlePanel extends View {
    */
   view() {
     const entries = this.displayed().filter((e) => this.visible(e)).sort(byAge);
-    // Show one subtab per agent when multiple agents in this scope have questions.
-    const groups = [...new Set(entries.map((e) => e.terminal))];
+    // One list for every chat: no subtabs.
+    const groups = /** @type {string[]} */ ([]);
     /** @param {string} terminal */
     const pendingOf = (terminal) => entries.some((e) => e.terminal === terminal && asking(e));
     let selected = groups.includes(this.selected) ? this.selected : null;
@@ -1201,7 +1215,7 @@ export default class HuddlePanel extends View {
       const mine = focused()?.terminal ?? focused()?.agent ?? null;
       selected = mine && pendingOf(mine) ? mine : (entries.find(asking)?.terminal ?? groups[0] ?? null);
     }
-    const shown = groups.length > 1 ? entries.filter((e) => e.terminal === selected) : entries;
+    const shown = entries;
     return { entries, groups, selected, pendingOf, shown };
   }
 
@@ -1308,6 +1322,7 @@ export default class HuddlePanel extends View {
   render(_cx) {
     const t = colors();
     if (this.role === "comment-chip") return this.renderChip(t);
+    if (this.watch) return div();
     this.host.theme = t;
     const { entries, groups, selected, pendingOf, shown } = this.view();
     const pendingHere = entries.filter(asking).length;
@@ -1334,7 +1349,7 @@ export default class HuddlePanel extends View {
       .when(elsewhere.length > 0, (el) => el.child(h_flex().id("huddle-elsewhere").flex_none().h(22).px(8).gap(5).items_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover))
         .on_click((_e, cx) => this.setScope("all", cx))
         .child(div().size(6).rounded_full().bg(t.blocked ?? t.accent))
-        .child(div().text_size(11.5).text_color(t.muted).child(elsewhere.length === 1 ? "1 in Another Tab" : elsewhere.length + " in Other Tabs"))))
+        .child(div().text_size(11.5).text_color(t.muted).child(elsewhere.length === 1 ? "1 em outra aba" : elsewhere.length + " em outras abas"))))
       .when(this.sidebar, (el) => el.child(this.renderScope(t)))
       .child(h_flex().id("huddle-recent-toggle").flex_none().size(26).items_center().justify_center().rounded(6).cursor_pointer()
         .when(this.showRecent, (el) => el.bg(t.selected)).hover((s) => s.bg(t.hover))
@@ -1351,10 +1366,10 @@ export default class HuddlePanel extends View {
     const body = shown.length === 0
       ? v_flex().flex_1().items_center().justify_center().gap(8).p(24)
         .child(svg(icon("_message")).size(26).text_color(t.dim))
-        .child(div().text_size(13).font_medium().text_color(t.muted).child(this.sidebar ? (all ? "No Questions Right Now" : "No Questions in This Tab") : "No Questions Right Now"))
-        .child(div().text_size(12).text_color(t.dim).text_center().child("Questions from your agents appear here."))
+        .child(div().text_size(13).font_medium().text_color(t.muted).child(this.sidebar ? (all ? "Nada espera você" : "Nada nesta aba") : "Nada espera você"))
+        .child(div().text_size(12).text_color(t.dim).text_center().child("As decisões pendentes dos chats aparecem aqui."))
         .when(this.sidebar, (el) => el.child(div().pt(6).child(button(t, "huddle-close-panel", "default", false,
-          () => [svg(icon("close")).size(13), div().child("Close Panel")], (_e, cx) => { cx.spawn(async (cx) => this.closeSidebar(cx)); }))))
+          () => [svg(icon("close")).size(13), div().child("Fechar painel")], (_e, cx) => { cx.spawn(async (cx) => this.closeSidebar(cx)); }))))
       : v_flex().id("huddle-scroll").flex_1().min_h(0).overflow_y_scrollbar().track_scroll(this.scroll).p(12).gap(12)
         .children(shown.map((e) => this.renderEntry(e, t, inPanel && e === current)));
     // A bar above the cards sends multiple comments for the same agent in one message, away from Herdr notifications.
@@ -1383,7 +1398,7 @@ export default class HuddlePanel extends View {
         .on_click((_e, cx) => this.setScope(scope, cx)).child(text);
     };
     return h_flex().flex_none().h(26).p(2).gap(2).items_center().rounded(8).bg(t.raised).border_1().border_color(t.border)
-      .child(segment("tab", "This Tab")).child(segment("all", "All Tabs"));
+      .child(segment("tab", "Esta aba")).child(segment("all", "Todas"));
   }
 
   /**
@@ -1391,11 +1406,11 @@ export default class HuddlePanel extends View {
    * @param {HistoryRecord[]} records @param {Theme} t @returns {El}
    */
   renderRecent(t, records) {
-    const label = div().flex_none().px(14).pt(10).text_size(11.5).font_medium().text_color(t.dim).child("Recent");
+    const label = div().flex_none().px(14).pt(10).text_size(11.5).font_medium().text_color(t.dim).child("Recentes");
     if (!records.length) {
       return v_flex().flex_1().min_h(0).child(label).child(v_flex().flex_1().items_center().justify_center().gap(8).p(24)
         .child(svg(icon("_history")).size(26).text_color(t.dim))
-        .child(div().text_size(13).font_medium().text_color(t.muted).child("No Answers Yet")));
+        .child(div().text_size(13).font_medium().text_color(t.muted).child("Nenhuma resposta ainda")));
     }
     return v_flex().flex_1().min_h(0).child(label).child(v_flex().id("huddle-recent").flex_1().min_h(0).overflow_y_scrollbar().p(12).gap(8).children(records.map((r) =>
       v_flex().w_full().px(12).py(9).gap(3).rounded(10).border_1().border_color(t.border).bg(t.background)
@@ -1435,8 +1450,8 @@ export default class HuddlePanel extends View {
   /** @param {Entry} entry @param {Theme} t @param {boolean} [active] The keyboard acts on this card. @returns {El} */
   renderEntry(entry, t, active = false) {
     const agent = agents().find((a) => a.address === entry.terminal);
-    const who = agent?.program?.name ?? entry.agent ?? entry.terminal;
-    const where = agent ? agent.space_name + " · " + agent.tab_name : entry.terminal;
+    const who = this.agentName(entry.terminal, entry.agent);
+    const where = agent ? agent.space_name : entry.terminal;
     const programIcon = agent?.program?.icon;
     const sent = entry.status !== "pending";
     const id = "huddle-" + entry.key.replace(/[^A-Za-z0-9_-]/g, "_");
@@ -1448,9 +1463,9 @@ export default class HuddlePanel extends View {
       : div().flex_1().min_w(0).truncate().text_size(11.5).text_color(t.dim).child(place);
     const top = h_flex().gap(7).items_center()
       .child(programIcon ? (agent.program.tint ? svg(programIcon).size(14).text_color(t.foreground) : image(programIcon).w(14)) : svg(icon("_terminal")).size(14).text_color(t.muted))
-      .child(div().text_size(12).font_medium().text_color(t.foreground).child(who))
+      .child(div().min_w(0).truncate().text_size(12).font_medium().text_color(t.foreground).child(who))
       .child(placeEl)
-      .child(div().text_size(11).text_color(t.dim).child(entry.example ? "" : ago(entry.createdAt)))
+      .child(div().text_size(11).text_color(t.dim).child(entry.example ? "" : ago(entry.askedAt ?? entry.createdAt)))
       .when(!sent, (el) => el.child(h_flex().id(id + "-dismiss").size(22).items_center().justify_center().rounded(6).cursor_pointer().hover((s) => s.bg(t.hover))
         .on_click((_e, cx) => this.dismiss(entry, "herdr.dismiss", cx)).child(svg(icon("close")).size(13).text_color(t.muted))));
     const info = entry.kind === "info";
@@ -1459,7 +1474,7 @@ export default class HuddlePanel extends View {
       .when(Boolean(entry.title), (el) => el.child(div().text_size(14).font_semibold().text_color(t.foreground).child(entry.title)))
       .child(div().w_full().when(sent, (el) => el.opacity(0.6)).child(renderSurface(entry, this.host)))
       .when(entry.errors.length > 0, (el) => el.child(v_flex().gap(2).children(entry.errors.slice(-3).map((m) => div().text_size(11.5).text_color(t.ansi1 ?? t.blocked).child(m)))))
-      .when(Boolean(entry.sending), (el) => el.child(div().text_size(11.5).text_color(t.muted).child("Sending to the agent…")))
+      .when(Boolean(entry.sending), (el) => el.child(div().text_size(11.5).text_color(t.muted).child("Enviando ao chat…")))
       .when(Boolean(entry.waitingCall), (el) => el.child(h_flex().gap(6).items_center().text_size(11.5).text_color(t.muted).child(svg(icon("_terminal")).size(12)).child(div().child("Waiting for the agent…"))));
     if (sent && info) return card;
     if (sent) {
@@ -1541,7 +1556,7 @@ function findSidebarBlock(root) {
 function ago(ms) {
   if (!ms) return "";
   const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
-  if (s < 60) return "now";
+  if (s < 60) return "agora";
   if (s < 3600) return Math.floor(s / 60) + " min";
   if (s < 86400) return Math.floor(s / 3600) + " h";
   return Math.floor(s / 86400) + " d";
@@ -1553,8 +1568,8 @@ function ago(ms) {
  */
 function sentLabel(entry) {
   if (entry.kind === "comment") return entry.sentAs === "herdr.comment" ? "Comment sent to the agent." : "Comment discarded.";
-  if (entry.sentAs === "herdr.dismiss") return "Question dismissed.";
+  if (entry.sentAs === "herdr.dismiss") return "Dispensada.";
   if (entry.sentAs === "herdr.answerInTerminal") return "Answer it in the terminal.";
-  return entry.deliver ? "Answer sent to the agent's terminal." : "Answer sent. The agent will continue.";
+  return entry.deliver ? "Resposta enviada ao chat." : "Resposta enviada.";
 }
 

@@ -276,3 +276,14 @@ export function recentLine(record) {
     default: return oneLine(record.outcome);
   }
 }
+
+/**
+ * The reply to a herdr-chat card (envelope.card), in the form that closes it in the chat: `[card C4] title`, then the
+ * answer. keep: the answer ends in "?", so the person asked back and the card stays open.
+ * @param {{ id: string }} card @param {string} title @param {Question[]} quick @param {PanelAction} action @param {unknown} [dataModel]
+ * @returns {{ text: string; keep: boolean }}
+ */
+export function cardReply(card, title, quick, action, dataModel) {
+  const answer = Object.values(answersFrom(quick, action.name, isObject(action.context) ? action.context : {}, dataModel))[0] ?? "";
+  return { text: "[card " + card.id + "] " + title + "\n\n" + answer, keep: answer.trim().endsWith("?") };
+}
