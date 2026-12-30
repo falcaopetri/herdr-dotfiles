@@ -294,6 +294,10 @@ export default class HuddlePanel extends View {
     return [...this.entries.values()].filter((e) => e.example || this.alive(e.terminal));
   }
 
+  readScope() {
+    try { this.scope = localStorage.getItem(SCOPE_KEY) === "tab" ? "tab" : "all"; } catch { /* Keep it */ }
+  }
+
   /**
    * The cards of the tab on screen. The sidebar opens and closes by these alone, whatever the scope. A
    * single-agent panel shows all questions for that agent.
@@ -337,8 +341,10 @@ export default class HuddlePanel extends View {
     // The view redraws when any card shown changes. The sidebar syncs only when a card of the tab on screen does.
     const view = this.displayed().filter((e) => this.visible(e)).map(stamp).join(",");
     if (view !== this.viewSignature) { this.viewSignature = view; cx.notify(); }
-    const active = this.onScreen().filter((e) => this.visible(e)).map(stamp);
-    const signature = (this.tab ?? "") + "|" + active.join(",");
+    if (this.watch) this.readScope();
+    // With All tabs the cards of every tab count: the last one answered elsewhere closes the panel.
+    const active = this.displayed().filter((e) => this.visible(e)).map(stamp);
+    const signature = (this.tab ?? "") + "|" + this.scope + "|" + active.join(",");
     const retry = this.retryAt && Date.now() >= this.retryAt;
     if (signature === this.signature && !retry) return;
     this.retryAt = null;
@@ -540,7 +546,7 @@ export default class HuddlePanel extends View {
    */
   async syncOnce(cx) {
     // The watcher follows the scope picked in the visible panel.
-    if (this.watch) { try { this.scope = localStorage.getItem(SCOPE_KEY) === "tab" ? "tab" : "all"; } catch { /* Keep it */ } }
+    if (this.watch) this.readScope();
     const config = await this.readConfig();
     this.commentChip = config.commentChip && config.enabled;
     if (!config.enabled || config.open === "none" || config.open === "pane") return;
