@@ -1,0 +1,16 @@
+{
+  "place": "none",
+  "title": "Espera você",
+  "focusable": true,
+  "palette": [
+    { "title": "Espera você: abrir o painel", "command": "huddle.show", "words": "espera voce cards decisoes pendentes huddle" },
+    { "title": "Espera você: teclado no painel", "command": "huddle.focus", "words": "huddle questions answers panel keyboard" },
+    { "title": "Espera você: esta aba ou todas", "command": "huddle.scope", "words": "huddle scope this tab all tabs" },
+    { "title": "Espera você: respostas recentes", "command": "huddle.recent", "words": "huddle recent history answers" }
+  ],
+  "overlay": {
+    "kind": "dialog",
+    "width": 460,
+    "height": 0.8
+  }
+}
