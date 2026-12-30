@@ -25,3 +25,14 @@ test("docks the panel in panel-body and the watcher where it always shows, once"
   assert.match(run(), /already patched/);
   assert.equal(readFileSync(file, "utf8"), after);
 });
+
+test("shepherdr-files: the watcher goes in the outer frame column, outside the panel", () => {
+  const app = mkdtempSync(join(tmpdir(), "cards-layout-"));
+  mkdirSync(join(app, "layouts"));
+  const file = join(app, "layouts", "shepherdr-files.json");
+  writeFileSync(file, JSON.stringify(node("frame", "column", node("body", "row", node("panel-body", "stack", block("files"))))));
+  execFileSync("python3", ["-I", patch, app]);
+  const frame = JSON.parse(readFileSync(file, "utf8"));
+  assert.deepEqual(frame.children.map((c) => c.id), ["body", "cards-watch"]);
+  assert.deepEqual(frame.children[0].children[0].children.map((c) => c.id), ["files", "cards"]);
+});

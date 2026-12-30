@@ -1059,7 +1059,7 @@ export default class HuddlePanel extends View {
     try {
       await this.deliverIfDetached(entry);
     } catch (error) {
-      entry.errors.push("Could not deliver the answer: " + describe(error));
+      entry.errors.push("Não deu para entregar a resposta: " + describe(error));
     } finally {
       this.delivering.delete(entry.key);
       cx.notify();
@@ -1483,7 +1483,7 @@ export default class HuddlePanel extends View {
       .child(div().w_full().when(sent, (el) => el.opacity(0.6)).child(renderSurface(entry, this.host)))
       .when(entry.errors.length > 0, (el) => el.child(v_flex().gap(2).children(entry.errors.slice(-3).map((m) => div().text_size(11.5).text_color(t.ansi1 ?? t.blocked).child(m)))))
       .when(Boolean(entry.sending), (el) => el.child(div().text_size(11.5).text_color(t.muted).child("Enviando ao chat…")))
-      .when(Boolean(entry.waitingCall), (el) => el.child(h_flex().gap(6).items_center().text_size(11.5).text_color(t.muted).child(svg(icon("_terminal")).size(12)).child(div().child("Waiting for the agent…"))));
+      .when(Boolean(entry.waitingCall), (el) => el.child(h_flex().gap(6).items_center().text_size(11.5).text_color(t.muted).child(svg(icon("_terminal")).size(12)).child(div().child("Esperando o agente…"))));
     if (sent && info) return card;
     if (sent) {
       return card.child(h_flex().gap(6).items_center().pt(2).text_size(12).text_color(t.done ?? t.muted)
@@ -1494,7 +1494,7 @@ export default class HuddlePanel extends View {
       return card.child(h_flex().pt(10).border_t_1().border_color(t.border)
         .child(h_flex().id(id + "-terminal").gap(6).items_center().cursor_pointer().text_size(12).text_color(t.muted)
           .hover((s) => s.text_color(t.foreground)).on_click((_e, cx) => this.dismiss(entry, "herdr.answerInTerminal", cx))
-          .child(svg(icon("_terminal")).size(13)).child(div().child("Answer in Terminal"))));
+          .child(svg(icon("_terminal")).size(13)).child(div().child("Responder no terminal"))));
     }
     return card;
   }
@@ -1577,7 +1577,7 @@ function ago(ms) {
 function sentLabel(entry) {
   if (entry.kind === "comment") return entry.sentAs === "herdr.comment" ? "Comment sent to the agent." : "Comment discarded.";
   if (entry.sentAs === "herdr.dismiss") return "Dispensada.";
-  if (entry.sentAs === "herdr.answerInTerminal") return "Answer it in the terminal.";
+  if (entry.sentAs === "herdr.answerInTerminal") return "Responda no terminal.";
   return entry.deliver ? "Resposta enviada ao chat." : "Resposta enviada.";
 }
 
